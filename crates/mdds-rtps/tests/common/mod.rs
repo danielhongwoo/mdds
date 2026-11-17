@@ -45,6 +45,15 @@ pub fn read_capture(name: &str) -> Vec<Datagram> {
     read_pcap(&bytes)
 }
 
+/// `captures/mdds-mdds/<name>.pcap`의 UDP 데이터그램 전부 (chapter8, mdds끼리).
+pub fn read_mdds_capture(name: &str) -> Vec<Datagram> {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../captures/mdds-mdds")
+        .join(format!("{name}.pcap"));
+    let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    read_pcap(&bytes)
+}
+
 /// 캡처에서 프레임 번호가 `frame`인 데이터그램.
 pub fn frame(datagrams: &[Datagram], frame: usize) -> &Datagram {
     datagrams

@@ -6,4 +6,9 @@
 !rust-toolchain.toml
 !crates/
 !tools/
+# 독자의 작업 디렉터리 (--build-arg WORKSPACE=my-code)
+!my-code/Cargo.toml
+!my-code/Cargo.lock
+!my-code/rust-toolchain.toml
+!my-code/crates/
 **/target

@@ -7,9 +7,11 @@ mod common;
 
 use std::net::Ipv4Addr;
 
-use common::{Datagram, ShapeType, read_capture};
+use common::{Datagram, ShapeType, read_capture, read_mdds_capture};
 use mdds_cdr::from_payload;
-use mdds_rtps::{BestEffortReader, DataOutcome, EntityId, Guid, GuidPrefix, Message};
+use mdds_rtps::{
+    BestEffortReader, DataOutcome, EntityId, Guid, GuidPrefix, MDDS_VENDOR_ID, Message,
+};
 
 const CYCLONE: Ipv4Addr = Ipv4Addr::new(172, 28, 0, 10);
 const FASTDDS: Ipv4Addr = Ipv4Addr::new(172, 28, 0, 11);
@@ -179,4 +181,35 @@ fn discovery_data_on_the_same_port_is_addressed_to_builtin_readers() {
             .all(|c| c.writer_guid.entity_id == EntityId([0, 0, 1, 0x02]))
     );
     assert_eq!(count(&outcomes, DataOutcome::Accepted { lost: 0 }), 99);
+}
+
+/// mdds끼리 주고받은 캡처 (captures/mdds-mdds, Lab 8-3). mdds가 보낸 메시지는 chapter7의
+/// 디코더로 읽히고 다시 쓰면 같은 바이트이며, 다른 mdds reader가 모두 받는다.
+#[test]
+fn mdds_to_mdds_captures_decode_and_are_received() {
+    for (name, port) in [("unicast", 7411), ("multicast", 7401)] {
+        let datagrams: Vec<Datagram> = read_mdds_capture(name)
+            .into_iter()
+            .filter(|d| d.is_rtps())
+            .collect();
+        assert_eq!(datagrams.len(), 10, "{name}");
+        for d in &datagrams {
+            assert_eq!(d.dst_port, port, "{name}");
+            let message = Message::decode(&d.payload).unwrap();
+            assert_eq!(message.header.vendor_id, MDDS_VENDOR_ID);
+            assert_eq!(message.header.guid_prefix.0[..2], MDDS_VENDOR_ID.0);
+            assert_eq!(message.encode().unwrap(), d.payload);
+        }
+        let mut reader = BestEffortReader::new(Guid {
+            prefix: GuidPrefix([0x02, 0x48, 172, 28, 0, 20, 0, 0, 0, 1, 0, 0]),
+            entity_id: EntityId([0, 0, 1, 0x07]),
+        });
+        let outcomes = feed(&mut reader, &datagrams);
+        assert_eq!(count(&outcomes, DataOutcome::Accepted { lost: 0 }), 10);
+        let changes: Vec<_> = reader.reader_cache_mut().drain().collect();
+        let seqs: Vec<i64> = changes.iter().map(|c| c.sequence_number.0).collect();
+        assert_eq!(seqs, (1..=10).collect::<Vec<_>>());
+        let first: ShapeType = from_payload(&changes[0].data_value).unwrap();
+        assert_eq!((first.color.as_str(), first.x, first.y), ("BLUE", 0, 0));
+    }
 }

@@ -7,13 +7,14 @@ OMG 상호운용 테스트 프로그램 shape_main을 Cyclone DDS와 Fast DDS로
 ## 구성
 ```
 docker/
-  compose.yaml          네트워크 dds-net 과 서비스 두 개
+  compose.yaml          네트워크 dds-net, 벤더 서비스 둘, 도구 이미지, mdds 컨테이너 셋 (profile mdds)
   cyclone/Dockerfile    -> 이미지 mdds/cyclone-shape:11.0.1-f2aaccb4   (/usr/local/bin/cyclone_shape)
   fastdds/Dockerfile    -> 이미지 mdds/fastdds-shape:3.6.1             (/usr/local/bin/fastdds_shape)
-  tools/Dockerfile      -> 이미지 mdds/tools   (/usr/local/bin/mcast-check, 저장소 루트를 컨텍스트로 빌드)
+  tools/Dockerfile      -> 이미지 mdds/tools   (/usr/local/bin/mcast-check, /usr/local/bin/shapes, 저장소 루트를 컨텍스트로 빌드)
   mcast-check.sh        벤더 컨테이너의 네트워크 네임스페이스에서 mcast-check 실행
   capture-shape-scenario.ts  shape_main 시나리오 하나 실행: 캡처, 구독, 발행, 정리 (Deno 2)
   capture-mcast-check.ts     mcast-check 로 멀티캐스트 참고 캡처 (join, nojoin) 만들기 (Deno 2)
+  capture-mdds-scenario.ts   mdds 컨테이너끼리 shapes 를 실행해 참고 캡처 (unicast, multicast) 만들기 (Deno 2)
   deno.json             Deno fmt / lint 설정 (규약: docs-for-agent/conventions/typescript.md)
 ```
 - 벤더마다 이미지와 컨테이너가 따로 있다. `cyclone` 컨테이너에는 `cyclone_shape`만, `fastdds` 컨테이너에는 `fastdds_shape`만 있다.
@@ -27,6 +28,7 @@ docker/
   +-- bridge 네트워크 "dds-net" 172.28.0.0/24  (gateway 172.28.0.1)
         +-- Docker container "cyclone"   172.28.0.10   cyclone_shape   (image mdds/cyclone-shape)
         +-- Docker container "fastdds"   172.28.0.11   fastdds_shape   (image mdds/fastdds-shape)
+        +-- Docker container "mdds1-3"   172.28.0.20-22  shapes        (image mdds/tools, chapter8부터)
 ```
 - SPDP 멀티캐스트 239.255.0.1:7400 (도메인 0)과 유니캐스트 모두 이 bridge 안에서만 돈다. 포트를 publish하지 않으며 호스트는 DDS에 참여하지 않는다.
 - IP와 호스트 이름을 고정해서 캡처에서 .10이 Cyclone, .11이 Fast DDS임을 바로 알 수 있다.
@@ -73,6 +75,19 @@ brew install deno                         # 처음 한 번. 외부 모듈은 쓰
 ```
 실행 흐름과 시나리오 표는 [chapter3 노트](../docs-for-agent/notes/03-first-communication.md#시나리오-실행-흐름-capture-shape-scenariots)에, 캡처별 관찰은 [captures/cyclone-fastdds/README.md](../captures/cyclone-fastdds/README.md)에 있다. 결과는 `../captures/cyclone-fastdds/<이름>.pcap`, `.pub.log`, `.sub.log`로 생긴다 (컨테이너 안에서는 `/captures/cyclone-fastdds/`).
 - 바인드 마운트라 파일이 Mac의 작업 트리에 바로 생긴다. Wireshark로 열고 그대로 커밋한다.
+
+### 4. mdds 컨테이너 (chapter8부터)
+mdds의 예제 `shapes` (`crates/mdds/examples/shapes.rs`)를 컨테이너 `mdds1` (172.28.0.20), `mdds2` (.21), `mdds3` (.22)에서 실행한다. 세 컨테이너는 `mdds/tools` 이미지로 `sleep infinity`만 하고, 명령은 `docker compose exec`로 실행한다. 벤더 컨테이너는 필요 없다.
+```
+docker compose build tools                # crates/ 를 고쳤으면 다시 빌드한다
+docker compose up -d mdds1 mdds2 mdds3    # profile mdds. 이름을 적어야 뜬다
+docker compose exec mdds1 shapes sub --interface 172.28.0.20
+docker compose exec mdds2 shapes pub --interface 172.28.0.21 --peer 172.28.0.20:7411
+./capture-mdds-scenario.ts unicast        # 참고 캡처 (captures/mdds-mdds/)
+docker compose stop mdds1 mdds2 mdds3
+```
+- `--interface`에는 그 컨테이너의 주소를 준다. 로케이터에 싣는 주소이고, 멀티캐스트를 보내고 가입하는 인터페이스다 (기본값 127.0.0.1은 컨테이너 밖으로 나가지 않는다).
+- 캡처별 관찰은 [captures/mdds-mdds/README.md](../captures/mdds-mdds/README.md)에 있다.
 
 ### 정리
 ```

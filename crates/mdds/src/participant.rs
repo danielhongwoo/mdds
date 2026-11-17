@@ -252,7 +252,7 @@ mod tests {
     #[test]
     fn guid_prefix_layout() {
         let prefix = guid_prefix(Ipv4Addr::new(172, 28, 0, 20), 0x0102_0304, 1);
-        assert_eq!(prefix.0, [0, 0, 172, 28, 0, 20, 1, 2, 3, 4, 0, 1]);
+        assert_eq!(prefix.0, [0x02, 0x48, 172, 28, 0, 20, 1, 2, 3, 4, 0, 1]);
     }
 
     #[test]

@@ -19,9 +19,10 @@ use crate::types::{
 
 /// mdds가 메시지 헤더와 GuidPrefix 앞 2바이트에 쓰는 벤더 ID.
 ///
-/// 벤더 ID는 OMG가 배정한다 (Sec. 8.3.3.1.3). mdds는 배정받은 값이 없으므로
-/// VENDORID_UNKNOWN (0x0000)을 쓴다 (Sec. 9.3.2.1).
-pub const MDDS_VENDOR_ID: VendorId = VendorId::UNKNOWN;
+/// 벤더 ID는 OMG가 배정한다 (Sec. 8.3.3.1.3). 02 48은 OMG가 배정한 값이 아니라 이 책이
+/// 고른 값이다. 배정된 값 (2026-11 현재 01 01 ~ 01 1E)과 겹치지 않는다. 다른 벤더의 값을
+/// 빌려 쓰지 않는 것은, 받는 쪽 구현이 상대의 벤더 ID를 보고 동작을 바꾸기 때문이다.
+pub const MDDS_VENDOR_ID: VendorId = VendorId([0x02, 0x48]);
 
 /// 보낼 RTPS 메시지 하나와 그 목적지. UDP에서는 데이터그램 하나다 (Sec. 9.5).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -152,6 +153,9 @@ impl StatelessWriter {
     /// 로케이터마다, 번호 순서대로, change 하나에 메시지 하나다. 보낼 change 앞의 번호가
     /// HistoryCache에서 이미 빠졌으면 그 범위를 알리는 GAP을 DATA 앞에 붙인다. 메시지를
     /// 돌려준 change는 보낸 것으로 기록한다. 실제로 전달됐는지는 알 수 없다 (T3).
+    ///
+    /// GAP은 참조 구현 (Sec. 8.4.8.1의 T4)의 동작이다. 상호운용 요구사항 (Sec. 8.4.2.2)은
+    /// best-effort writer에게 GAP을 요구하지 않으므로, GAP을 보내지 않는 구현도 규격을 지킨다.
     pub fn produce_messages(&mut self) -> Result<Vec<OutgoingMessage>, MessageError> {
         let mut out = Vec::new();
         for index in 0..self.reader_locators.len() {
