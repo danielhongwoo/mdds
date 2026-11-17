@@ -47,7 +47,7 @@ Rust를 뺀 나머지의 설치와 설정은 chapter1에서 한다.
 | 4 | [같은 규격, 다른 구현](04-vendor-differences/README.md) | [04-vendor-differences](../docs-for-agent/notes/04-vendor-differences.md) |
 | 5 | [DCPS 개념 모델](05-dcps-concepts/README.md) | [05-dcps-concepts](../docs-for-agent/notes/05-dcps-concepts.md) |
 | 6 | [CDR 직렬화](06-cdr/README.md) | [06-cdr](../docs-for-agent/notes/06-cdr.md) |
-| 7 | RTPS 메시지 | [07-rtps-messages](../docs-for-agent/notes/07-rtps-messages.md) |
+| 7 | [RTPS 메시지](07-rtps-messages/README.md) | [07-rtps-messages](../docs-for-agent/notes/07-rtps-messages.md) |
 | 8 | Best-effort 전송과 UDP | [08-best-effort-udp](../docs-for-agent/notes/08-best-effort-udp.md) |
 | 9 | 참가자 디스커버리 (SPDP) | [09-spdp](../docs-for-agent/notes/09-spdp.md) |
 | 10 | Reliable 프로토콜 | [10-reliable](../docs-for-agent/notes/10-reliable.md) |
@@ -132,10 +132,10 @@ chapter마다 다루는 소제목과, 뒤 chapter로 미루는 것을 적는다.
 - 메시지 구조: 헤더와 서브메시지, 서브메시지마다 정하는 엔디안
 - 기본 타입: GUID, SequenceNumber, SequenceNumberSet, Locator, Time
 - 서브메시지: DATA, HEARTBEAT, ACKNACK, GAP, INFO_TS, INFO_DST, INFO_SRC
-- Receiver 상태
-- ParameterList와 모르는 것을 건너뛰는 규칙
-- 캡처 전부를 파싱하고 다시 인코딩하기, fuzz
-- 미루는 것: 각 서브메시지를 언제 보내는가 (8, 10), 단편화 서브메시지 (15)
+- Receiver 상태: entityId 앞의 guidPrefix와 시각이 어디서 오는가, INFO_DST가 있고 없음
+- ParameterList와 받는 쪽의 규칙: 모르는 것은 건너뛰고, 읽을 수 없으면 나머지를 버린다
+- 캡처의 메시지 전부를 읽고 다시 쓰기, fuzz
+- 미루는 것: 각 서브메시지를 언제 보내고 받으면 무엇을 하는가 (8, 10), 디스커버리 PID의 해석과 Duration (9, 11), inline QoS의 뜻 (13), 단편화 서브메시지 (15), HeaderExtension과 그룹 정보 (22)
 
 ### 8. Best-effort 전송과 UDP
 - 상호운용을 위한 행동 요구사항 (RTPS 8.4.2)

@@ -8,7 +8,7 @@
 
 use std::collections::HashMap;
 use std::net::Ipv4Addr;
-use std::path::PathBuf;
+use std::path::Path;
 
 use mdds_cdr::{CdrDeserialize, CdrError, CdrReader, CdrSerialize, CdrWriter};
 
@@ -31,10 +31,16 @@ impl Datagram {
 }
 
 /// `captures/cyclone-fastdds/<name>.pcap`의 UDP 데이터그램 전부.
+///
+/// 캡처 디렉터리는 이 crate에서 위로 올라가며 찾는다. 저장소의 `crates/`, 독자의 `my-code/`,
+/// chapter의 `code/` 어디에서 실행해도 같은 캡처를 읽기 위해서다.
 pub fn read_capture(name: &str) -> Vec<Datagram> {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../captures/cyclone-fastdds")
-        .join(format!("{name}.pcap"));
+    let file = format!("captures/cyclone-fastdds/{name}.pcap");
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .map(|dir| dir.join(&file))
+        .find(|path| path.is_file())
+        .unwrap_or_else(|| panic!("{file}을 찾을 수 없다"));
     let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     read_pcap(&bytes)
 }

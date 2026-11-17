@@ -457,8 +457,8 @@ impl InfoDestination {
     }
 }
 
-/// INFO_SRC: 뒤따르는 서브메시지를 실제로 만든 참가자 (Sec. 8.3.8.10, 9.4.5.11).
-/// 다른 참가자의 메시지를 대신 전할 때 쓴다.
+/// INFO_SRC: 뒤따르는 서브메시지의 출처를 메시지 헤더와 다른 참가자로 바꾼다
+/// (Sec. 8.3.8.10, 9.4.5.11).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct InfoSource {
     pub endianness: Endianness,

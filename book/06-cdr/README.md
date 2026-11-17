@@ -1,6 +1,6 @@
 # 6. CDR 직렬화
 
-[목차](../README.md) | 이전: [5 DCPS 개념 모델](../05-dcps-concepts/README.md) | 다음: 7 RTPS 메시지
+[목차](../README.md) | 이전: [5 DCPS 개념 모델](../05-dcps-concepts/README.md) | 다음: [7 RTPS 메시지](../07-rtps-messages/README.md)
 
 chapter3과 4에서 사용자 DATA 안의 `serializedData`를 열어 `05 00 00 00 42 4c 55 45 ...` 같은 바이트를 보았다. 이 chapter는 샘플 (ShapeType 값 하나)이 그 바이트가 되는 규칙, 곧 [CDR](../glossary.md#직렬화) (Common Data Representation)을 다룬다. 캡처의 바이트를 손으로 읽고, 규격에서 규칙을 확인한 뒤, 같은 바이트를 내는 코드를 `mdds-cdr` crate에 쓰고, 캡처와 바이트 단위로 맞춘다.
 

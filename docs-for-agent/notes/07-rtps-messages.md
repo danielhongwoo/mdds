@@ -1,40 +1,93 @@
 # 저자 노트: RTPS 메시지 계층
 
-상태: 대기
+상태: 진행 중
 
-[roadmap](../roadmap.md) | chapter: 7 ([목차](../../book/README.md#목차))
+[roadmap](../roadmap.md) | chapter: 7 ([목차](../../book/README.md#목차)) | 본문: [book/07-rtps-messages/README.md](../../book/07-rtps-messages/README.md)
 
-## 읽을 규격
-- RTPS 2.5: 8.2 (구조), 8.3 (메시지, Receiver 규칙 8.3.4), 9.3 (타입 매핑), 9.4 (와이어 레이아웃), 9.6.2.2 / 9.4.2.11 (ParameterList)
+## 범위
+- 질문: UDP 데이터그램 하나에 든 바이트는 어떤 구조인가. chapter3, 4에서 Wireshark가 풀어 보여 준 `INFO_TS`, `DATA`, `HEARTBEAT`를 바이트에서 직접 읽고, 같은 바이트를 읽고 쓰는 코드를 만든다. 서브메시지를 언제 보내는지는 다루지 않는다.
+- 읽을 규격
+  - RTPS 2.5 Sec. 8.3.3 (메시지 구조), 8.3.4 (Receiver, 규칙 8.3.4.1), 8.3.5.4 / 8.3.5.5 (SequenceNumber, SequenceNumberSet), 8.3.6 (헤더의 유효성), 8.3.8 (서브메시지별 내용, 유효성, Receiver 변화)
+  - RTPS 2.5 Sec. 9.2 (IDL과 CDR, 비트 표기), 9.3.1 (GUID, EntityId 표 9.1 / 9.2), 9.3.2 (Time_t, Locator_t, SequenceNumber_t), 9.4.1 (4바이트 경계), 9.4.2.6 (SequenceNumberSet), 9.4.2.11 (ParameterList, 표 9.6), 9.4.4 (헤더), 9.4.5.1 (서브메시지 헤더, id, E 플래그, octetsToNextHeader), 9.4.5.3 ~ 9.4.5.13 (서브메시지별 배치)
+  - 섹션 지도: [research/rtps-wire.md](../research/rtps-wire.md)
+- 구현: `crates/mdds-rtps`의 `types`, `submessage`, `parameter`, `message`, `receiver` 모듈과 fuzz 대상 둘. `mdds-cdr`에 `CdrReader::read_array`.
+- 미루는 것: 서브메시지를 언제 보내고 받으면 무엇을 하는가 (8, 10), DATA_FRAG / HEARTBEAT_FRAG / NACK_FRAG (15. 여기서는 모르는 서브메시지로 지나간다), 와이어 `Duration_t`와 디스커버리 PID의 해석 (9, 11), inlineQos의 PID_KEY_HASH / PID_STATUS_INFO의 뜻 (13), INFO_REPLY / INFO_REPLY_IP4와 응답 로케이터 (쓰는 벤더가 캡처에 나올 때), HeaderExtension (RTPS_HE)과 HEARTBEAT / GAP의 그룹 정보 (22), 보안 서브메시지 (18).
 
-## 구현
-- 본문: `mdds-rtps` crate를 소개한다. 소켓, 시계, 스레드를 쓰지 않는 I/O-free core라는 것까지만 말하고, 드라이버와 나누는 이유는 8에서.
-- 타입
-  - GuidPrefix(12) + EntityId(4), 내장 EntityId 표
-  - SequenceNumber (high i32 + low u32)
-  - **SequenceNumberSet**: bit 0 = 첫 워드의 MSB. 버그 단골.
-  - Locator (kind, port, 16B addr), Time_t (초 + 2^-32 분수)
-  - 와이어의 Duration_t (초 + 2^-32 분수, 무한대 {0x7fffffff, 0xffffffff})는 chapter5의 `qos::Duration` (DDS 의미, 무한대 변이)과 다른 타입이다. 같은 crate에 둘이 있게 되므로 와이어 쪽 이름을 다르게 짓는다 (예: `DurationT`). 변환은 chapter11.
-- 헤더 20B, 서브메시지 헤더 4B (**서브메시지마다 E 플래그로 엔디안 결정**)
-- 서브메시지: DATA / HEARTBEAT / ACKNACK / GAP / INFO_TS / INFO_DST / INFO_SRC / PAD, 이후 DATA_FRAG / NACK_FRAG / HEARTBEAT_FRAG, RTPS_HE (2.5)
-- Receiver 상태 (sourceGuidPrefix, destGuidPrefix, timestamp ...)
+## 틀
+1. 왜 필요한가. 메시지 하나에 여러 서브메시지를 싣는 이유, 이 형식의 비용 (서브메시지마다 헤더 4바이트, EntityId만 싣고 prefix는 상태로 전하는 간접성). 1.1 작업 디렉터리.
+2. 캡처에서 보기. Lab 7-1 메시지 하나를 바이트로 읽기 (reliable-cyclone-pub 50을 따라 읽고, 44의 ACKNACK 비트맵을 읽고, reliable-fastdds-pub 32를 혼자 나눈다).
+3. 규격 읽기. 3.1 메시지와 헤더, 3.2 서브메시지 헤더 (id, E 플래그, 길이의 세 경우), 3.3 기본 타입 (GUID, SequenceNumber, SequenceNumberSet, Time, Locator), 3.4 서브메시지 여덟 가지의 배치, 3.5 Receiver, 3.6 ParameterList, 3.7 받는 쪽의 규칙 (모르는 것 건너뛰기, 나머지 무효).
+4. 구현. 4.1 설계 (모듈, 요점, 오류 표), Lab 7-2 (단계마다 검사), 4.3 설계 메모.
+5. 벤더와 맞춰 보기. Lab 7-3 캡처 전부를 읽고 다시 쓰기, Lab 7-4 fuzz.
+6. 두 벤더는 어떻게 하는가.
+7. 스스로 확인하기.
+
+## 결정
+- **읽기는 구조만 본다. 값의 유효성 (Sec. 8.3.8의 Validity)은 `is_valid()`로 따로 둔다.** `Message::decode`가 거부하는 것은 읽을 수 없는 것뿐이다: 헤더, 길이, 고정 필드 부족, numBits > 256, D와 K 플래그 동시, octetsToInlineQos < 16, inlineQos를 나눌 수 없음. writerSN >= 1, firstSN / lastSN의 관계, bitmapBase >= 1은 `Data::is_valid` 등으로 둔다. 왜: Fast DDS는 bitmapBase 0인 ACKNACK을 보낸다 (캡처 10개에 11개. `0/0`). 규격 문장대로면 무효이고 메시지의 나머지를 버려야 하는데, 이것을 메시지 층에서 정하면 chapter10이 벤더 소스를 보고 고를 여지가 없다. 메시지 층은 손실 없이 읽어 넘기고 판단은 받는 엔드포인트의 상태 머신이 한다. 버린 대안: decode에서 유효성까지 검사. 캡처의 메시지 11개를 읽지 못하고, 재인코딩 테스트가 그 메시지를 건너뛰어야 한다.
+- **해석하지 않는 서브메시지는 `Unknown { id, flags, body }`로 바이트를 그대로 둔다.** 규격에 없는 id, 벤더 전용 id (Fast DDS의 0x80), 아직 구현하지 않은 id (DATA_FRAG 0x16, HEARTBEAT_FRAG 0x13, NACK_FRAG, INFO_REPLY)가 모두 이 변이다. 받는 쪽은 길이로 건너뛰고 (Sec. 8.3.4.1 규칙 3), 다시 쓰면 같은 바이트다. chapter15가 단편화 변이를 더하면 그 id가 `Unknown`에서 빠진다.
+- **서브메시지는 플래그를 비트가 아니라 뜻으로 가진다 (`endianness`, `final_flag`, `Option`).** 쓰지 않는 비트는 읽을 때 버리고 쓸 때 0이다 (Sec. 9.4.5.1.2). `extraFlags`도 같다. 비용: 쓰지 않는 비트를 1로 보낸 메시지는 다시 쓰면 달라진다. 캡처에는 그런 메시지가 없다 (재인코딩 테스트). 버린 대안: 원래 flags 바이트를 함께 보관. 구조체의 불변식이 둘 (bool과 비트)로 갈린다.
+- **`encode`는 구조체에 있는 것만 쓰고 바이트를 더하지 않는다. 4의 배수가 아닌 DATA 페이로드는 `UnalignedPayload` 오류다.** 처음에는 내용을 4의 배수까지 0으로 채웠는데, fuzz가 30초 만에 길이 26인 PAD를 읽고 다시 쓰면 28이 되는 것을 찾았다. 같은 문제가 페이로드에도 있었다 (채운 0이 다음 읽기에서 페이로드가 된다). 끝 패딩은 페이로드를 만드는 쪽 (`mdds_cdr::to_payload`)의 일이다. 버린 대안: 쓸 때 조용히 채우기. 읽기와 쓰기가 서로의 역이 아니게 된다.
+- **octetsToNextHeader에는 실제 길이를 쓴다. 0은 내용이 65535바이트를 넘는 마지막 서브메시지에만 쓴다.** 읽을 때는 0을 "메시지 끝까지"로 받는다 (PAD, INFO_TS는 "내용 없음". Sec. 9.4.5.1.3). 캡처의 두 벤더는 0을 쓰지 않는다.
+- **내용 뒤에 남는 바이트는 무시한다.** 다음 서브메시지는 늘 헤더의 길이로 찾는다 (규칙 5). HEARTBEAT의 G 플래그 (그룹 정보)나 뒤 버전이 덧붙인 필드를 만나도 고정 필드만 읽고 지나간다. DATA만 예외로, 고정 필드 뒤 전부가 inlineQos와 페이로드다.
+- **`Submessages` 반복자는 오류를 한 번 내고 끝난다.** 규격은 읽을 수 없는 서브메시지부터 "나머지"를 무효로 하고 그 앞은 유효로 둔다 (Sec. 8.3.4.1 규칙 1, 2, 6). 받는 쪽의 기본 경로는 `Message::parse` (헤더 + 반복자)이고, `Message::decode`는 전부 읽히는 메시지만 받는 편의 함수다 (테스트와 재인코딩).
+- **페이로드와 파라미터 값은 입력을 빌린다 (`&'a [u8]`).** 메시지 층은 복사하지 않는다. 보관이 필요한 쪽 (HistoryCache, chapter8)이 복사한다. 비용: 타입에 수명 매개변수가 붙는다. `CdrReader<'a>`와 같은 방식이다.
+- **기본 타입은 mdds-cdr의 `CdrSerialize` / `CdrDeserialize`를 구현한다.** 서브메시지 요소는 CDR을 따른다 (Sec. 9.2.2). 서브메시지 내용은 "내용의 0번 바이트가 기준인 `CdrReader`"로 읽는다. 서브메시지가 4바이트 경계에서 시작하고 (Sec. 9.4.1) 요소가 모두 4바이트 이하로 정렬되므로 기준을 메시지 시작으로 잡은 것과 같다. `SequenceNumberSet`은 CDR이 아니지만 (numBits가 워드 수를 정한다) 같은 trait로 읽고 쓴다. numBits > 256은 `CdrError::UnexpectedEnd`로 알린다 (mdds-cdr에 RTPS 전용 변이를 더하지 않는다).
+- **`SequenceNumber`는 `i64` newtype이다.** 와이어는 high (int32) 뒤 low (uint32)이고 엔디안이 바뀌어도 순서는 그대로다. `SequenceNumberSet`은 받은 워드를 그대로 보관한다 (numBits 밖의 비트도. 다시 쓸 때 같은 바이트). `Display`는 규격과 캡처 README의 표기 `base/numBits:bits`다.
+- **`Time`의 seconds는 `u32`다.** Sec. 9.3.2.1의 IDL은 unsigned long, Sec. 9.4.2.9의 그림은 long이다. 비트는 같으므로 IDL을 따른다. TIME_INVALID가 0xffffffff라는 점도 unsigned와 맞는다.
+- **ParameterList는 `(id, 값 바이트)` 목록으로만 나눈다. 값의 해석과 "아는 id인가"의 판단은 쓰는 쪽 (9, 11, 13)이 한다.** 이 chapter는 규칙을 `ParameterId::is_vendor_specific` / `must_understand`와 본문으로 준다. sentinel은 담지 않고 (읽을 때 떼고 쓸 때 길이 0으로 붙인다), PID_PAD는 보통 파라미터로 둔다 (다시 쓸 때 같은 바이트). 길이가 4의 배수가 아니면 오류다 (Sec. 9.4.2.11.1 "always a multiple of four").
+- **`Receiver`에는 이 chapter의 서브메시지가 바꾸는 상태만 둔다.** source (version, vendorId, prefix), dest prefix, timestamp (`Option<Time>`이 haveTimestamp와 timestamp를 겸한다). 응답 로케이터 목록 (INFO_REPLY)과 HeaderExtension 항목은 없다. Receiver는 서브메시지를 걸러 내지 않는다. `is_for_local_participant()`만 주고, 버릴지는 엔드포인트로 넘기는 쪽 (chapter8)이 정한다.
+- **major 버전이 2가 아니면 거부한다.** 규격이 무효로 정한 것은 "지원하는 것보다 큰 major"뿐이지만 (Sec. 8.3.6.3) 1.x는 형식이 다르다. minor는 보지 않는다 (2.2인 Fast DDS와 2.5인 Cyclone이 서로 통신한다).
+- **와이어 `Duration_t`는 chapter9로 넘긴다.** 서브메시지에는 나오지 않고 SPDP의 lease에서 처음 쓰인다 ([노트 9](09-spdp.md)). `Locator`는 목차에 있고 SPDP 페이로드의 값을 "파라미터 값은 자기 0번 바이트부터 정렬을 센다"의 예로 쓰므로 여기 둔다.
+- **pcap은 테스트 코드가 직접 읽는다 (`tests/common/mod.rs`. 의존 crate 없음).** 리틀 엔디안 classic pcap, Ethernet, IPv4, UDP만 다루고 IP 단편화를 다시 조립한다 (large-sample의 2198 프레임 가운데 2100개가 IP 조각이다). 프레임 번호는 Wireshark와 같다 (조립한 데이터그램은 마지막 조각의 번호). 버린 대안: pcap crate. 형식이 단순하고, 캡처가 패킷으로 풀리는 과정을 독자가 볼 수 있다.
+- **fuzz 대상은 `crates/mdds-rtps/fuzz/` (cargo-fuzz)에 두고 루트 워크스페이스에 넣지 않는다.** nightly가 필요하므로 stable 검사 (fmt, clippy, test)와 분리한다. 시작 입력은 캡처에서 만든다 (`write_fuzz_corpus`, 2KB 이하 메시지 1804개와 디스커버리 ParameterList 415개). corpus와 artifacts는 커밋하지 않는다. 같은 성질의 작은 검사 (모든 길이로 자르기, 바이트 하나씩 뒤집기)를 stable 테스트에도 둔다.
+- **스스로 확인하기를 둔다 (chapter5, 6과 같다).** 캡처 README의 chapter7 질문 (INFO_DST가 있고 없음)은 Lab 7-1과 3.5절에서 답한다.
+
+## Lab
+| Lab | 하는 일 | 기대 결과 |
+|---|---|---|
+| 7-1 | 메시지 세 개를 바이트로 읽는다 | reliable-cyclone-pub 50: 헤더 20 + INFO_TS 12 + DATA 56 + HEARTBEAT 32 = 120바이트. 44: ACKNACK의 비트맵 워드 `00 00 00 80`이 `1/1:1`. reliable-fastdds-pub 32: INFO_DST, INFO_TS, DATA (inlineQos 24바이트), 0x80 |
+| 7-2 | `types`, `submessage`, `parameter`, `message`, `receiver`를 쓴다 | `cargo test -p mdds-rtps --lib` 통과 (완성본은 83: qos 28, types 12, parameter 9, submessage 17, message 12, receiver 5) |
+| 7-3 | 캡처 10개의 메시지를 읽고 다시 쓴다 | 2028개 모두 같은 바이트. 프레임 50이 `BLUE 161 156 20`으로 역직렬화된다 |
+| 7-4 | 파서를 fuzz한다 | 독자는 60초. 저자는 1시간 (완료 기준) |
 
 ## 규칙 (RTPS 2.5 원문으로 확인함)
-- 모르는 서브메시지 ID: 길이로 건너뛴다.
-- 모르는 PID: 건너뛴다.
-- must-understand 비트(0x4000)가 붙은 모르는 PID: 해당 서브메시지를 무시한다. HeaderExtension 안이면 메시지 전체를 무시한다.
-- 0x8000 이상은 벤더 전용 PID다.
-- `octetsToInlineQos`는 항상 따른다.
+- 모르는 서브메시지 ID: 길이로 건너뛴다 (Sec. 8.3.4.1 규칙 3). 모르는 벤더의 벤더 전용 ID (0x80 ~ 0xff)도 같다.
+- 모르는 PID: 건너뛴다 (Sec. 9.4.2.11.2 표 9.6).
+- must-understand 비트 (0x4000)가 붙은 모르는 PID: 해당 서브메시지를 무시하고 다음 서브메시지로 간다. HeaderExtension 안이면 메시지 전체를 무시한다 (표 9.6).
+- 0x8000 이상은 벤더 전용 PID다 (표 9.6). 뜻은 메시지 헤더의 vendorId가 정한다.
+- `octetsToInlineQos`는 항상 따른다 (Sec. 9.4.5.4.3).
+- 읽을 수 없는 서브메시지 (헤더가 잘림, 길이가 메시지를 넘음, 아는 종류인데 무효)부터 메시지의 나머지는 무효다. 그 앞은 유효하다 (Sec. 8.3.4.1 규칙 1, 2, 6).
+
+## 확인한 것 (원문, 2026-11-17)
+- RTPS 2.5 (`ddsi-rtps-2.5.txt`의 행 번호): 헤더 필드와 vendorId 목록의 위치 (Sec. 8.3.3.1, 1616-1672), submessageLength 0의 뜻 (8.3.3.3.3, 1840-1853), Receiver 초기 상태 표 8.17 (1873-1917), 규칙 1 ~ 6과 "Header, HeaderExtension, InfoSource, InfoReply, InfoDestination, InfoTimestamp만 상태를 바꾼다" (1919-1952), SequenceNumber는 1부터 (2020-2030), SequenceNumberSet의 유효 조건 (2043-2060), ParameterList의 제약 (2115-2148), 헤더가 무효인 조건 셋과 Receiver 변화 (8.3.6.3 / 8.3.6.4, 2295-2311), AckNack 유효성 (2526-2530), Data 유효성과 GUID 조합, readerId UNKNOWN의 뜻 (2619-2660), Gap 유효성 (2867-2878), Heartbeat 유효성 (3030-3045), InfoDestination의 상태 변화 (3184-3191), InfoSource (3283-3290), InfoTimestamp (3329-3340), Pad는 늘 유효 (3428-3440).
+- RTPS 2.5 PSM: 서브메시지 요소는 CDR (9.2.2, 7690), 비트 표기 (9.2.3, 7693-7713), GuidPrefix / EntityId와 entityKind 표 9.1 (7721-7783), 미리 정한 EntityId 표 9.2 (7785-7818), guidPrefix 앞 2바이트 = vendorId (7873-7889), IDL (Time_t, SequenceNumber_t, Locator_t와 상수. 7904-7955), Time_t는 NTP 형식 (8073-8077), Locator의 IPv4 배치 (8089-8094), 메시지 그림과 "32비트 경계" (9.4.1, 8234), SequenceNumber 그림 (8338-8344), SequenceNumberSet (8346-8427. bit 0이 왼쪽, M = (numBits + 31) / 32, "CDR을 따르지 않는다"), Timestamp 그림은 `long seconds` (8493-8499. IDL 7910과 다르다), ParameterList (8539-8615), 표 9.6 (8629-8645), 헤더 그림 (8974-8988), 서브메시지 헤더와 id 목록 (8998-9055. GAP 줄의 `8x08`은 오타), E 플래그와 쓰지 않는 플래그 (9070-9085), octetsToNextHeader의 세 경우 (9087-9104), ACKNACK (9186-9214), DATA와 플래그, extraFlags, octetsToInlineQos (9216-9289), GAP (9348-9405), HEARTBEAT (9409-9471), INFO_DST (9503-9520), INFO_SRC (9551-9572), INFO_TS (9574-9596), PAD (9598-9613).
+- 캡처 (tshark 4.6.9, 2026-11-17)
+  - RTPS 메시지 수: best-effort-cyclone-pub 157, best-effort-fastdds-pub 150, dispose-on-exit 276, large-sample 310, lease-expiry 286, partition-mismatch 59, qos-mismatch 59, reliable-cyclone-pub 256, reliable-fastdds-pub 205, xcdr2 270. 합계 2028 (`tshark -r <캡처> -Y rtps | wc -l`).
+  - 서브메시지 (id, flags)별 수 (`census` 테스트). Fast DDS (01.0f, 버전 2.2): ACKNACK 0x01 27 / 0x03 456, HEARTBEAT 0x01 93, INFO_TS 508, INFO_DST 737, DATA 0x03 22 / 0x05 288 / 0x07 198, 0x80 1035. Cyclone (01.10, 버전 2.5): ACKNACK 0x01 62 / 0x03 85, HEARTBEAT 0x01 477, INFO_TS 656, INFO_DST 258, DATA 0x05 606 / 0x0b 22, HEARTBEAT_FRAG 196, DATA_FRAG 224. GAP, INFO_SRC, PAD, 빅 엔디안 서브메시지, octetsToNextHeader 0은 없다.
+  - reliable-cyclone-pub 50 (120바이트): INFO_TS `09 01 08 00`, DATA `15 05 34 00` (길이 52), HEARTBEAT `07 01 1c 00` (first 12, last 12, count 2). 44 (68바이트): INFO_DST + ACKNACK `06 03 1c 00`, bitmapBase 1, numBits 1, 워드 `00 00 00 80`. reliable-fastdds-pub 32 (188바이트): INFO_DST (Cyclone의 prefix `011097e1a949f1828e72ca97`), INFO_TS (1793200778초, Wireshark 15:19:38.683235218 UTC), DATA `15 07 4c 00` (readerId 0x00000207, writerId 0x00000102, seq 2, PID_KEY_HASH 16바이트), 0x80 `80 01 38 00`. dispose-on-exit 268: DATA flags 0x0b, PID_STATUS_INFO `00 00 00 01`, serializedKey.
+  - reliable-cyclone-pub 1 (Fast DDS SPDP): PID 순서 0x0015, 0x0016, 0x8000, 0x000f, 0x0050, 0x8007, 0x0032, 0x0031, 0x0031, 0x0002, 0x0058, 0x0062, 0x0059, sentinel. PID_DEFAULT_UNICAST_LOCATOR 둘 (kind 0x13과 UDPv4 172.28.0.11:7411).
+  - 유효성 규칙을 글자대로 적용하면 Fast DDS의 ACKNACK 11개 (`0/0`)만 무효다. DATA, HEARTBEAT는 모두 유효하다.
+- fuzz (cargo-fuzz 0.13.2, nightly 1.102.0 2026-11-16, Apple M 계열): 첫 30초에 PAD 길이 결함 발견 -> 수정. 1시간 결과는 진행 기록에.
+
+- 두 벤더의 수신 코드 (Cyclone `f2aaccb4` `ddsi_receive.c`, `ddsi_plist.c`. Fast DDS v3.6.1 `MessageReceiver.cpp`, `ParameterList.hpp`): [research/vendor-rtps-messages.md](../research/vendor-rtps-messages.md). 본문 6절의 표는 여기서 옮겼다. 표의 근거 가운데 다음은 소스를 직접 다시 읽어 확인했다 (2026-11-17): Cyclone의 길이 4의 배수 검사와 그 주석 (3064-3090행), 모르는 id의 `default` 분기 (3223-), `validate_Data`의 D / K 검사와 `octetsToInlineQos % 4` (362-376), Fast DDS의 `dest_guid_prefix_` 비교 (459-547), `proc_Submsg_InfoDST`가 UNKNOWN prefix를 무시하는 것 (1297-1302), reader가 없으면 `proc_Submsg_Data`가 false (792-795), `ProtocolVersion_t`의 2.2 / 2.3 (`Types.hpp` 106-119), must-understand를 다루는 코드가 `ParameterList.cpp` / `.hpp`에 없는 것. 나머지 줄 번호는 조사 노트의 것이다.
+- 벤더 ID 목록: RTPS 2.5가 적은 `portals.omg.org/dds/dds-rtps-vendor-and-product-ids/`는 `www.dds-foundation.org/dds-rtps-vendor-and-product-ids/`로 넘어간다. `{0x01, 0x0F}` FastRTPS, FastDDS (eProsima), `{0x01, 0x10}` Eclipse Cyclone DDS (Eclipse Foundation) (조사 노트, 2026-11-17).
+- 독자 절차: chapter6의 `code/`를 `my-code/`로 복사해 28개 통과, 완성본으로 바꾼 뒤 본문의 명령 (fmt, clippy, `--lib` 83, `--test captures` 9 + 무시 2, `census`, `write_fuzz_corpus` 1804 / 415, `cargo +nightly fuzz run`)을 `my-code/`에서 실행해 본문의 출력과 같음을 확인했다 (macOS arm64, 2026-11-17). `+nightly`를 빼면 본문의 오류 문구가 나온다.
 
 ## 확인할 것
-- 벤더 ID: Cyclone(Eclipse) 0x0110, Fast DDS(eProsima) 0x010F. OMG 벤더 목록에서 다시 확인한다.
-- Fast DDS는 사용자 DATA 앞에 INFO_DST를 붙이고 Cyclone은 붙이지 않는다 ([reliable-fastdds-pub](../../captures/cyclone-fastdds/README.md#reliable-fastdds-pub)). 수신 측에서 INFO_DST가 바꾸는 상태 (destGuidPrefix)와, 없을 때의 기본값을 확인한다.
-- mdds-cdr 후보 기능 (chapter6 검토에서 나옴): ParameterList 값마다 새 `CdrReader`를 만들면 오류 `offset`이 그 값 슬라이스 기준이 된다. 페이로드 기준 위치가 필요하면 기준 오프셋을 받는 생성자 (예: `with_base`)를 둔다. octet 배열 (GuidPrefix 12, EntityId 4, Locator 주소 16)은 `read_bytes(N)?.try_into()`를 감싼 `read_array::<N>()`이 있으면 편하다.
+- 두 벤더는 INFO_REPLY를 해석하지 않고 지나간다 (조사 노트 b). INFO_REPLY를 보내는 다른 벤더 (RTI 등)와 통신할 때 응답 로케이터가 필요한지는 그 벤더의 캡처가 생기면 본다.
+- mdds는 4의 배수가 아닌 길이의 서브메시지를 그대로 읽는다 (Cyclone은 메시지를 버리고 Fast DDS는 4로 올린다). 더 엄격하게 할지는 chapter12의 상호운용 점검에서 정한다.
+- Ubuntu에서 Lab 7-4 (cargo-fuzz)를 실행해 보지 않았다.
+- chapter6 본문은 "엔디안"과 "엔디언"을 섞어 쓴다 (12회, 11회). 이 chapter와 코드 주석은 "엔디안"이다. 하나로 통일할 때 chapter6과 용어 정리를 함께 고친다.
+- `Message::encode`가 서브메시지마다 `Vec`을 하나 할당한다. chapter15의 성능 측정에서 다시 본다 ([노트 15](15-fragmentation-perf.md)).
 
 ## 완료 기준
 - cyclone-fastdds 캡처 전부를 파싱 -> 재인코딩해 바이트가 같다.
 - 파서 fuzz 1시간 동안 패닉이 없다.
 - 캡처의 사용자 DATA `serializedData`를 mdds-cdr의 `from_payload`로 역직렬화해 chapter6 Lab 6-3의 값과 같다 (end-to-end 테스트. Lab 6-3의 hex 리터럴은 바꾸지 않는다).
+- `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`가 통과하고, 스냅샷 `book/07-rtps-messages/code`에서도 통과한다.
 
 ## 진행 기록
-- (날짜, 결정이나 막힌 점 한 줄, 근거 문서 링크. 규칙은 CLAUDE.md "문서 갱신 규칙")
+- 2026-11-17: `mdds-rtps` 메시지 계층 구현, 캡처 10개 (메시지 2028개) 재인코딩 일치 -> [결정](#결정)
+- 2026-11-17: fuzz가 PAD 길이 결함을 찾음. `encode`가 바이트를 더하지 않게 고침 -> [결정](#결정)
+- 2026-11-17: 두 벤더의 수신 코드 확인 (must-understand, 길이 4의 배수, INFO_DST에서 규격과 다른 곳) -> [research/vendor-rtps-messages.md](../research/vendor-rtps-messages.md)
+- 2026-11-17: 스냅샷 `book/07-rtps-messages/code`, 본문 초안 -> [본문](../../book/07-rtps-messages/README.md)

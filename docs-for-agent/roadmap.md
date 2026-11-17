@@ -22,7 +22,7 @@
 | 4 | 같은 규격, 다른 구현 (구현 없음, 관찰) | [04-vendor-differences](notes/04-vendor-differences.md) | 완료 |
 | 5 | DCPS 개념 모델 | [05-dcps-concepts](notes/05-dcps-concepts.md) | 완료 |
 | 6 | CDR 직렬화 (XCDR1) | [06-cdr](notes/06-cdr.md) | 완료 |
-| 7 | RTPS 메시지 계층 | [07-rtps-messages](notes/07-rtps-messages.md) | 대기 |
+| 7 | RTPS 메시지 계층 | [07-rtps-messages](notes/07-rtps-messages.md) | 진행 중 |
 | 8 | Best-effort 전송 + UDP | [08-best-effort-udp](notes/08-best-effort-udp.md) | 대기 |
 | 9 | SPDP (참가자 디스커버리) | [09-spdp](notes/09-spdp.md) | 대기 |
 | 10 | Reliable 프로토콜 | [10-reliable](notes/10-reliable.md) | 대기 |
@@ -122,7 +122,7 @@ mdds/
   - 참고 구현: quinn-proto(QUIC), str0m(WebRTC), rustls(TLS). 커뮤니티에서는 이 패턴을 "sans-IO"라고도 부르므로 자료를 찾을 때는 이 이름으로 검색한다. 더 일반적인 설계 원칙으로는 "functional core, imperative shell"이 같은 생각이다.
   - tokio는 가장자리(transport, dcps async API)에서만 쓴다.
 - **골든 바이트 테스트**: Cyclone/Fast DDS가 실제로 보낸 패킷(pcap)을 테스트 픽스처로 저장해 디코드 <-> 인코드 결과가 같은지 확인한다.
-- **cargo-fuzz**: 메시지 파서와 ParameterList 파서에 적용한다.
+- **cargo-fuzz**: 메시지 파서와 ParameterList 파서에 적용한다 (`crates/mdds-rtps/fuzz/`. nightly가 필요해 루트 워크스페이스 밖에 둔다. chapter7).
 
 ---
 

@@ -1,0 +1,33 @@
+# mdds-rtps의 fuzz 대상 (cargo-fuzz, libFuzzer). nightly 툴체인이 필요하다:
+#   cd crates/mdds-rtps && cargo +nightly fuzz run message
+# 루트 워크스페이스에 속하지 않는다 (stable로 하는 검사에 걸리지 않게 한다).
+[package]
+name = "mdds-rtps-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+mdds-cdr = { path = "../../mdds-cdr" }
+mdds-rtps = { path = ".." }
+
+[[bin]]
+name = "message"
+path = "fuzz_targets/message.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "parameter_list"
+path = "fuzz_targets/parameter_list.rs"
+test = false
+doc = false
+bench = false
