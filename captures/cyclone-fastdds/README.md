@@ -293,7 +293,7 @@ sequenceDiagram
 
 ### 질문
 - 사용자 seq가 2부터다 (reliable-fastdds-pub과 같다). -> chapter10, chapter11
-- SEDP pub writer는 ACKNACK `2/0`을 받은 뒤에도 1초 뒤 `HB 1-1`을 다시 보낸다 (47). -> chapter10
+- Fast DDS의 SEDP pub writer는 DATA(w) (17)에 HB를 붙이지 않았고, 약 1초 뒤 `HB 1-1` (47)을 보낸 다음에야 ACKNACK `2/0` (48)을 받는다. -> chapter10
 - Cyclone은 종료 때 이번에도 SPDP `DATA(p[UD])`를 보내지 않았다. -> chapter9
 
 ## dispose-on-exit

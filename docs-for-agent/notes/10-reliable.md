@@ -1,30 +1,84 @@
 # 저자 노트: Reliable 프로토콜
 
-상태: 대기
+상태: 진행 중 (코어와 본문 초안 완료. chapter8 합치기와 그 뒤의 확인이 남았다)
 
-[roadmap](../roadmap.md) | chapter: 10 ([목차](../../book/README.md#목차))
+[roadmap](../roadmap.md) | chapter: 10 ([목차](../../book/README.md#목차)) | 본문: [book/10-reliable/README.md](../../book/10-reliable/README.md)
 
-## 읽을 규격
-- RTPS 2.5: 8.4.9 (StatefulWriter, ReaderProxy), 8.4.10 ~ 8.4.12 (WriterProxy, Reader), 8.4.15 (구현 가이드: Count 단조 증가 등)
+## 범위
+- 질문: UDP에서 샘플이 빠지거나 겹치거나 순서가 바뀌어도 reliable reader가 모든 샘플을 순서대로 한 번씩 받으려면 writer와 reader가 무엇을 기억하고 무엇을 주고받는가. 캡처의 `HB 12-11`, `ACKNACK 12/0`, Fast DDS의 `ACKNACK 0/0`을 읽을 수 있게 된다.
+- 읽을 규격 (RTPS 2.5)
+  - 서브메시지의 뜻: 8.3.8.1 AckNack, 8.3.8.4 Gap, 8.3.8.6 Heartbeat (firstSN / lastSN의 예 네 개), 8.3.5.5 / 9.4.2.6 SequenceNumberSet, 8.3.4.1 규칙 6 (무효 서브메시지)
+  - 동작: 8.4.2.2 / 8.4.2.3 (상호운용 요구), 8.4.3 (참조 구현은 예일 뿐), 8.4.7.1 / 8.4.10.1 (시간 매개변수와 기본값), 8.4.7.4 / 8.4.7.5 (StatefulWriter, ReaderProxy), 8.4.9.2 (Reliable StatefulWriter T1 ~ T16), 8.4.10.3 ~ 8.4.10.5 (StatefulReader, WriterProxy, ChangeFromWriter), 8.4.12.2 (Reliable StatefulReader T1 ~ T10), 8.4.12.3 (상태 그림 8.25), 8.4.15.1 / 8.4.15.2 / 8.4.15.4 / 8.4.15.7 (구현 지침)
+  - DDS 1.4 Sec. 2.2.3 표와 2.2.3.4 DURABILITY (VOLATILE이 기본값. 매칭 전에 쓴 샘플)
+- 구현: `crates/mdds-rtps/src/reliable/` (`writer.rs` StatefulWriter와 ReaderProxy, `reader.rs` StatefulReader와 WriterProxy, `mod.rs` `Transmit`, `Ignored`, Count 비교, `chapter8_stand_in.rs` 임시 HistoryCache). 시험: 모듈 안 단위 28개, `tests/reliable_lossy_network.rs` (가짜 네트워크), `tests/reliable_captures.rs` (캡처를 정답으로).
+- 미루는 것: DATA_FRAG / HEARTBEAT_FRAG / NACK_FRAG (chapter15), HEARTBEAT의 L 플래그와 liveliness (chapter14. 이 chapter는 L + F이면 답하지 않는 것만), G 플래그 (writer group, PRESENTATION GROUP. 범위 밖), GAP의 filteredCount와 writer 쪽 필터 (ContentFilteredTopic. 범위 밖), expectsInlineQos (chapter13에서 inline QoS를 쓸 때), pushMode = false (쓰는 곳이 없다), Inactive reader 판정 (8.4.15.6), DURABILITY TRANSIENT_LOCAL의 늦게 온 reader (chapter13. 코어에는 `ReaderDurability::TransientLocal` 하나만 둔다. chapter11의 SEDP가 쓴다), 실제 UDP 위의 송수신 (chapter8의 드라이버. 아래 "확인할 것").
 
-## 구현
-- ReaderProxy의 change 상태: UNSENT / UNACKNOWLEDGED / REQUESTED / ACKNOWLEDGED
-- WriterProxy의 상태: MISSING / RECEIVED / LOST
-- HEARTBEAT (F/L 플래그) / ACKNACK / GAP
-- 타이머: heartbeatPeriod, nackResponseDelay, heartbeatResponseDelay ...
+## 틀
+1. 왜 필요한가. UDP는 잃고 겹치고 순서를 바꾼다. best-effort (chapter8)는 받은 것만 넘긴다. SEDP (chapter11)가 reliable이라 디스커버리를 끝내려면 이 chapter가 먼저다. 비용 (원격 엔드포인트마다의 상태, HEARTBEAT / ACKNACK 트래픽, 손실 뒤의 지연, 확인될 때까지 붙잡는 메모리)과 best-effort가 맞는 쓰임새. TCP와의 비교는 구조만 (연결 단위 바이트 스트림 vs 샘플 단위, 멀티캐스트, GAP). 1.1 작업 디렉터리.
+2. 캡처에서 보기. Lab 10-1: reliable-cyclone-pub 33-53, reliable-fastdds-pub 20-43을 tshark로 한 줄씩 본다. 읽는 법 (HB a-b, ACKNACK b/n:bits, F).
+3. 규격 읽기. 3.1 서브메시지 셋, 3.2 반드시 지킬 것 (8.4.2), 3.3 writer: ReaderProxy와 상태 그림, 3.4 reader: WriterProxy와 번호의 네 상태, 3.5 시간 매개변수, 3.6 Count, 3.7 매칭 전에 쓴 샘플 (VOLATILE), 3.8 HEARTBEAT 전의 ACKNACK와 bitmapBase 0.
+4. 구현. 4.1 설계 (입력과 출력 표, API 표, `Ignored` 표, mdds가 고른 것), Lab 10-2 상태 머신 (단위 테스트 표), Lab 10-3 손실, 중복, 재정렬 시험.
+5. 벤더와 맞춰 보기. Lab 10-4 캡처를 정답으로. 5.2 실제 통신은 합칠 때 (자리만).
+6. 두 벤더는 어떻게 하는가. 표 하나 (매칭 직후 ACKNACK, bitmapBase 0을 받으면, HEARTBEAT piggyback, 주기와 멈춤, 재전송 지연, HEARTBEAT 응답, ACKNACK의 F, Count, 매칭 전 샘플, GAP 묶기).
+7. 스스로 확인하기 (chapter5, 6과 같다).
 
-## 참고
-- SEDP 자체가 reliable이라 **디스커버리를 끝내려면 이 chapter가 먼저 필요**하다.
+## 결정
+- **규격 2.5의 ReaderProxy 모델을 따른다: change마다 상태를 두지 않고 highestSentChangeSN, 확인된 번호 하나, 요청 집합으로 나타낸다.** 2.5 Sec. 8.4.7.5의 ReaderProxy 속성이 이 셋이고, Sec. 8.4.15.1도 change마다의 연관을 두지 말라고 권한다. 확인은 늘 "base - 1까지 모두"로 오므로 (acked_changes_set) 집합 대신 번호 하나다. 2.5 본문에는 옛 모델의 흔적이 남아 있다: 표 8.52의 ChangeForReaderStatusKind (UNSENT, UNACKNOWLEDGED, REQUESTED, ACKNOWLEDGED, UNDERWAY), T12의 `a_change.status := UNDERWAY` (5098행), 8.4.15.1과 8.4.12.3 (5976행)의 ChangeForReader. 본문에는 "표 8.52에 남은 이름은 2.5의 ReaderProxy 속성에는 없다"까지만 적는다 (2.5 이전 판은 `omg-specs/`에 없어 확인하지 못했다). 노트의 옛 체크리스트 "UNSENT / UNACKNOWLEDGED / REQUESTED / ACKNOWLEDGED", "MISSING / RECEIVED / LOST"는 2.5와 맞지 않아 지웠다. 2.5 reader 쪽 상태는 UNKNOWN, MISSING, RECEIVED, NOT_AVAILABLE (NA_FILTERED, NA_REMOVED, NA_UNSPECIFIED)이다 (Sec. 8.4.10.5).
+- **WriterProxy는 번호 하나 (available_changes_max), 앞서 온 change 맵, NOT_AVAILABLE 구간 맵, HEARTBEAT의 lastSN 최댓값으로 나타낸다.** GAP과 HEARTBEAT firstSN은 아주 넓은 범위를 알릴 수 있어 (gapStart 1, base 10^9) 번호마다 저장하면 메모리가 터진다. 구간은 겹치거나 붙지 않게 합쳐 둔다 (`mark_not_available`). 버린 대안: `BTreeSet<SequenceNumber>`로 NA 번호 저장.
+- **I/O-free: 입력은 `handle_acknack` / `handle_data` / `handle_heartbeat` / `handle_gap` (서브메시지와 chapter7의 `Receiver`), `new_change`, `matched_*_add/remove`, `now: Duration`. 출력은 `poll(now)`이 돌려주는 `Transmit` (받는 엔드포인트 GUID, 로케이터, chapter7 `Submessage` 목록)과 `next_deadline()`, reader가 순서대로 돌려주는 `CacheChange`.** `now`는 드라이버가 정한 기준부터의 시간이다. writer는 HistoryCache를 갖지 않고 `poll`에 `&impl WriterHistory`로 빌린다. 그래서 chapter8의 HistoryCache로 바꿀 때 trait 구현 하나만 더하면 된다. 버린 대안: writer가 cache를 소유 (chapter8 타입에 묶인다), 타이머 콜백 (I/O-free 원칙에 어긋난다).
+- **HEARTBEAT는 reader마다 보내고 readerId에 그 reader를 적는다.** VOLATILE reader는 매칭 시점이 달라 firstSN이 reader마다 다르다. readerId를 ENTITYID_UNKNOWN으로 하면 같은 참가자의 다른 reader도 그 범위를 자기 것으로 읽는다 (Sec. 8.3.8.6). Cyclone은 UNKNOWN, Fast DDS는 reader ID를 쓴다 (캡처). 버린 대안: writer 전체에 HEARTBEAT 하나 (규격 T7의 글자 그대로). 멀티캐스트로 여러 reader에게 한 번에 보낼 때는 다시 생각한다 (chapter11, 15).
+- **firstSN = 그 reader에게 의미 있는 change 가운데 cache에 남은 가장 작은 번호, 없으면 lastSN + 1. lastSN = writer가 쓴 가장 큰 번호.** Sec. 8.3.8.6의 정의와 예 4 (3027행). cache의 max가 아니라 lastChangeSequenceNumber를 쓴다 (지운 뒤에도 "썼다"는 사실은 남는다). Fast DDS는 cache의 max를 쓴다.
+- **unacked_changes는 lastChangeSequenceNumber > 확인된 번호로 본다.** 규격 (4383행)은 cache의 max와 비교하지만, KEEP_LAST로 지운 change도 reader가 "없다"는 것을 알 때까지는 HEARTBEAT를 보내야 reader가 기다리지 않는다.
+- **매칭하면 바로 그 reader에게 HEARTBEAT (F 없음) 하나를 보낸다.** 규격은 가진 것이 없으면 보내지 않아도 된다고만 한다 (8.4.2.2). 두 벤더 모두 보낸다 (Cyclone 약 1 ms 뒤, Fast DDS 매칭 즉시. 캡처 48, 24). firstSN이 "이보다 작은 번호는 기다리지 말라"를 알려, piggyback이 없는 첫 DATA (Fast DDS 32)도 바로 전달된다.
+- **DATA를 보낸 `poll`마다 HEARTBEAT (F 없음)를 붙인다 (Cyclone과 같은 빈도).** 규격은 piggyback을 지침으로만 둔다 (8.4.15.4). 매번 붙이면 reader가 매번 ACKNACK을 보내 트래픽이 는다. 대신 확인이 빨라 cache를 빨리 비운다. 쓰기가 잦을 때 줄이는 규칙 (Cyclone의 패킷 경계와 100 us, Fast DDS의 history full)은 chapter15에서 다시 본다.
+- **주기 HEARTBEAT는 확인받지 못한 reader가 있을 때만, 그 reader에게만 보낸다. 기본 주기 1초.** 규격에 기본값이 없다 (8.4.7.1의 기본값은 nackResponseDelay, nackSuppressionDuration뿐). 1초는 Fast DDS SEDP와 같고, 사용자 writer의 기본값 (Cyclone 100 ms, Fast DDS 3 s) 사이다. 버린 대안: Cyclone처럼 쓰기가 멈추면 주기를 늘리는 적응형 (설명할 것이 늘고 시험 축이 하나 는다).
+- **nackResponseDelay 200 ms, nackSuppressionDuration 0, heartbeatResponseDelay 500 ms, heartbeatSuppressionDuration 0은 규격의 기본값을 그대로 쓴다.** 8.4.2.1은 시간 특성을 사용자가 바꿀 수 있어야 한다고 요구하므로 `WriterConfig` / `ReaderConfig`의 공개 필드다. 두 벤더는 훨씬 짧다 (Fast DDS 5 ms / 5 ms, Cyclone은 writer 지연 없이 바로 재전송). 상호운용에는 영향이 없고 손실 뒤 지연만 길다. chapter11의 상호운용 시험에서 다시 본다.
+- **ACKNACK은 늘 F를 켠다.** writer의 HEARTBEAT 응답이 필요 없다. Cyclone과 같다. Fast DDS는 빠진 것이 없을 때만 켠다.
+- **F 없는 ACKNACK을 받으면 HEARTBEAT로 답한다. 그 HEARTBEAT는 확인받을 것이 없으면 F를 켠다.** Sec. 8.3.8.1은 F 없는 ACKNACK이 "HEARTBEAT를 기대한다"는 뜻이라고 하지만 writer의 의무는 8.4에 없다. 두 벤더 모두 답한다 (Cyclone은 F 켠 HEARTBEAT, Fast DDS는 매칭 직후 ACKNACK에 바로). F를 켜야 F 없는 ACKNACK과 F 없는 HEARTBEAT가 서로를 부르는 고리가 생기지 않는다.
+- **mdds reader는 매칭 직후 ACKNACK (pre-emptive)을 보내지 않는다.** 8.4.2.3이 허용하는 최적화일 뿐이고, 두 벤더 writer는 매칭하면 HEARTBEAT를 먼저 보낸다 (캡처). 버린 대안: Cyclone처럼 `1/0` (유효한 값)을 매칭 10 ms 뒤 보내고 HEARTBEAT를 볼 때까지 1초마다 되풀이. chapter11에서 벤더 writer가 매칭을 늦게 할 때 첫 HEARTBEAT가 늦으면 다시 본다.
+- **bitmapBase 0인 ACKNACK (Fast DDS의 매칭 직후 ACKNACK)은 무효로 보고 무시한다 (`Ignored::Invalid`). Sec. 8.3.4.1 규칙 6에 따라 드라이버는 그 메시지의 나머지 서브메시지도 버린다.** 규격: SequenceNumberSet은 최소값 >= 1 (8.3.5.5), bitmapBase >= 1 (9.4.2.6), 그런 ACKNACK은 무효 (8.3.8.1 Validity), 무효인 아는 서브메시지는 메시지의 나머지를 무효로 한다 (1940행). writer는 pre-emptive ACKNACK에 답할 의무가 없다 (8.4.2.3). 잃는 것: Fast DDS 메시지에서 그 ACKNACK 뒤에는 벤더 서브메시지 0x80만 있으므로 (캡처 33-46) 없다. 응답 HEARTBEAT를 보내지 않아도 Fast DDS reader는 mdds writer의 매칭 직후 HEARTBEAT를 받는다. 벤더: Cyclone은 strict 모드가 아니면 eProsima / RTI / TwinOaks가 보낸 0/0을 base 1로 고쳐 받고 (`validate_AckNack`), Fast DDS는 받는다 (`readSequenceNumberSet`은 numBits > 256과 음수 high만 거부). 버린 대안: Cyclone처럼 고쳐 받기. 상호운용에 얻는 것이 없고 규격의 무효 규칙에 예외를 하나 더 둔다. chapter7의 `AckNack::is_valid()`를 그대로 쓴다 (chapter7 API 변경 없음).
+- **reliable-cyclone-pub 33-46의 ACKNACK에 Cyclone이 답하지 않은 이유는 bitmapBase 0이 아니라 그때 Cyclone이 Fast DDS reader를 아직 몰랐기 때문이다.** Fast DDS의 DATA(r)이 47에 왔다. Cyclone `handle_AckNack`은 모르는 proxy reader의 ACKNACK을 버린다 (ddsi_receive.c 812-816). 이전 노트의 "Cyclone은 이 ACKNACK에 답하지 않았다"는 사실이지만 원인이 다르다. Fast DDS 쪽 count (1-4)가 0이 아니므로 Cyclone이 그 reader를 알았더라도 pre-emptive로 분류하지 않고 F 없는 순수 ACK로 처리해 HEARTBEAT를 보냈을 것이다 [추정, 실행 확인 안 함].
+- **Count: HEARTBEAT는 writer 하나에 하나, ACKNACK은 WriterProxy마다 하나. 비교는 차이의 부호 (`wrapping_sub > 0`).** 8.4.15.7은 어느 쪽이든 되고 modular 비교를 권한다. Fast DDS는 uint32 크기 비교라 한 바퀴 돌면 깨진다. Cyclone은 int32 차이로 비교하고 500 ms가 지나면 작은 Count도 받는다 (상대가 다시 시작한 경우). mdds는 그 예외를 두지 않는다. 다시 시작한 상대는 새 GUID로 다시 매칭된다고 본다 [추정, chapter9 / 11에서 확인].
+- **같은 Count의 HEARTBEAT는 무시하지만 같은 번호의 DATA는 `Duplicate`로만 알린다.** 반환 `Result<_, Ignored>`의 `Ignored`는 Invalid / NotForThisEndpoint / UnknownRemote / OldCount / Suppressed / Duplicate. 드라이버는 Invalid일 때만 메시지 나머지를 버린다.
+- **reader는 DATA를 받으면 바로 `received`에 넣고 순서가 맞을 때 꺼낸다.** 규격 T8은 HistoryCache에 바로 넣고 DataReader가 볼 수 있는 범위를 available_changes_max로 제한한다 (8.4.10.4). mdds는 순서가 맞은 change만 돌려준다. 받는 쪽 버퍼의 상한은 아직 없다 (RESOURCE_LIMITS, chapter13).
+- **VOLATILE reader에게 매칭 전 change는 보내지 않는다: ReaderProxy의 highestSent와 확인 번호를 매칭 시점의 lastChangeSequenceNumber로 시작한다.** 2.5의 `ReaderProxy.new`는 `highest_sent_seq_num := 0`이라 (4327행) 글자 그대로면 cache의 모든 change를 보낸다. DURABILITY VOLATILE은 "매칭 시점에 모르는 reader를 위해 샘플을 보관하지 않아도 된다"이다 (DDS 1.4 Sec. 2.2.3 표). 두 벤더도 같다 (Cyclone `m->seq = wr->seq`, Fast DDS `ReaderProxy::start`의 `changes_low_mark_`). Fast DDS는 cache에 남은 매칭 전 change를 GAP 하나로 알리고 (StatefulWriter.cpp 1168), Cyclone과 mdds는 HEARTBEAT의 firstSN으로 알린다.
+- **property test는 의존 crate 없이 시드를 정한 xorshift로 한다.** 300개 시드 x 200 샘플, 손실 0-50%, 중복 0-20%, 지연 0-50 ms (재정렬), 메시지는 chapter7 `Message`로 실제로 바이트를 거친다. 규격 기본 시간값으로도 20개 시드. 수리를 끈 변이 (요청을 무시)를 넣으면 실패하는 것을 확인했다. 버린 대안: proptest (실패 축소는 좋지만 의존이 늘고, 독자가 시드 하나로 재현하는 쪽이 설명하기 쉽다).
+- **스스로 확인하기를 둔다 (연습 문제 대신).** 캡처 README의 chapter10 질문은 본문 2, 3, 6절이 답한다.
+- **본문 5.2 (실제 송수신)와 1.1 (작업 디렉터리의 출발점)은 합칠 때 채운다.** 표시는 `[합칠 때]`로 본문에 남겼다.
+
+## Lab
+| Lab | 하는 일 | 기대 결과 |
+|---|---|---|
+| 10-1 | 두 reliable 캡처의 사용자 writer / reader 서브메시지를 tshark로 한 줄씩 읽는다 | 33-46 `0/0` (F 없음, Cyclone 응답 없음), 48 `HB 12-11`, 49 `ACKNACK 12/0` (F), 50 `DATA 12 + HB 12-12`. reliable-fastdds-pub 20 `1/0`, 24 `HB 2-1`, 32 DATA만, 33 DATA + HB |
+| 10-2 | `reliable` 모듈 (writer, reader)을 쓴다 | `cargo test -p mdds-rtps --lib reliable::` 28개 통과 (writer 14, reader 13, Count 1) |
+| 10-3 | 손실, 중복, 재정렬 네트워크 시험 | `cargo test -p mdds-rtps --test reliable_lossy_network` 3개 통과, 약 1초 (Apple M2 Pro, debug 빌드) |
+| 10-4 | 캡처를 정답으로 | `cargo test -p mdds-rtps --test reliable_captures` 3개 통과. mdds reader의 ACKNACK 상태가 상대 벤더의 것과 모두 같고 (Cyclone writer 상대 90개, Fast DDS writer 상대), mdds writer의 HEARTBEAT 범위 90개가 Cyclone의 것과 같다 |
+| (10-5) | 실제 UDP로 mdds 둘이 reliable 통신 | 합칠 때 (chapter8 드라이버). 아직 실행하지 않았다 |
+
+## 확인한 것 (2026-11-17)
+- RTPS 2.5 원문 (`omg-specs/ddsi-rtps-2.5.txt`, 줄 번호): 8.3.4.1 규칙 6 (1940), 8.3.5.5 SequenceNumberSet 최소값 >= 1 (2043-2064), 8.3.8.1 AckNack 뜻, 무효 조건, F 플래그 (2485-2560), 8.3.8.4 Gap의 두 묶음과 filteredCount (2796-2940), 8.3.8.6 Heartbeat firstSN / lastSN 정의와 예 1-4 (2985-3030), F와 L (3060-3075), 8.4.2.2 writer 요구 (3636-3679: "If no samples are available, no HEARTBEAT Message needs to be sent", 재전송 / GAP / HEARTBEAT 중 하나로 응답, 즉시 또는 나중에), 8.4.2.3 reader 요구 (3680-3719: F 없는 HEARTBEAT에 답, 빠진 것이 있으면 F와 상관없이 답, L + F는 답 불필요, 한 번 확인한 것은 다시 부정하지 않는다, pre-emptive ACKNACK과 writer의 무의무), 8.4.3 참조 구현 (3723-3756), 표 8.52 (3803-3826), 8.4.7.1 표 8.53과 기본값 nackResponseDelay 200 ms / nackSuppressionDuration 0 (3854-3934), new_change (3953-3964), 8.4.7.5 ReaderProxy 속성과 연산 (4235-4387, `highest_sent_seq_num := 0` 4327), 8.4.9.2 표 8.66과 T1-T16 (4871-5183, T8의 `the_rtps_writer.acked_changes_set` 5059, T12의 `a_change.status := UNDERWAY` 5098, T4의 `the_reader_locator` 4970은 오타), 8.4.10.1 표 8.67과 기본값 heartbeatResponseDelay 500 ms / heartbeatSuppressionDuration 0 (5204-5254), 8.4.10.4 WriterProxy (5365-5558), 8.4.10.5 상태 넷 (5560-5608), 8.4.11.2 reliable StatelessReader는 없다 (5669-5672), 8.4.12.2 표 8.77과 T1-T10 (5766-5927), 8.4.12.3 그림 8.25 (5933-5994), 8.4.15.1 (6196-6225), 8.4.15.2 (6227-6236), 8.4.15.4 (6256-6261), 8.4.15.5 (6263-6268), 8.4.15.7 Count (6288-6302).
+- DDS 1.4: Sec. 2.2.3 QoS 표의 DURABILITY VOLATILE "existing subscribers"만, 기본값 (5308-5322), 2.2.3.4 (5808-5820).
+- 캡처 (tshark 4.6.9, `rtps.sm.seqNumber`, `rtps.bitmap.num_bits`, `rtps.flag.final`): reliable-cyclone-pub 33 / 36 / 40 / 46 ACKNACK 0/0 count 1-4 F 없음 (3.182, 3.325, 3.610, 4.175 s. 간격 143, 285, 565 ms), 47 DATA(r) (4.213 s), 48 HB 12-11 count 1 F 없음 readerId 0, 49 ACKNACK 12/0 count 5 F, 50 DATA 12 + HB 12-12, 이후 DATA마다 HB n-n, 253 ACKNACK 101/0. reliable-fastdds-pub 20 ACKNACK 1/0 count 0 F 없음 (Cyclone reader, 3.151 s), 23 DATA(r), 24 HB 2-1 readerId 0x207, 25 ACKNACK 2/0 F, 32 DATA 2 (HB 없음), 33 DATA 3 + HB 3-3, 이후 두 번에 한 번, 204 DATA 100 (HB 없음), 205 HB 100-100, 206 ACKNACK 101/0. best-effort-fastdds-pub: SEDP pub writer 14 HB 1-0 (3.148 s), 16 ACKNACK 1/0, 17 DATA(w) (HB 없음), 47 HB 1-1 (4.153 s, 약 1초 뒤), 48 ACKNACK 2/0. 10개 캡처 어디에도 GAP이 없다.
+- Cyclone DDS `f2aaccb4` (`git -C ~/practice/cyclonedds show f2aaccb4:<path>`, 경로는 `src/core/ddsi/`): `validate_AckNack` (src/ddsi_receive.c 151-191. 0/0 + eProsima / RTI / TwinOaks + strict 아님 -> base 1로 고침, 그 밖의 무효 -> VR_MALFORMED로 메시지 나머지 버림), `handle_AckNack` (766-, 모르는 proxy reader 812-816, 매칭 없음 843, `is_preemptive_ack = seqbase < 1 || (seqbase == 1 && count == 0)` 854, pre-emptive이면 HEARTBEAT 강제 943-966, F 없는 순수 ACK에 F 켠 HEARTBEAT 1129-1134), `accept_ack_or_hb_w_timeout` (609-644, int32 차이, 500 ms 예외), 재전송과 GAP 묶기 (1009-1111, `ddsi_gap_info_update` 654-677). src/ddsi_acknack.c: ACKNACK은 늘 F (205-207), pre-emptive `1/0` count 0 (572-623), 간격 1 s / 2 s / 5 s / 10 s (559-570), NackDelay 100 ms와 AckDelay 10 ms의 쓰임 (284-337). src/ddsi_hbcontrol.c: piggyback 판단 (254-322. 패킷이 바뀌고 앞 HEARTBEAT에서 100 us가 지났으면), 빈 WHC면 min = max + 1 (394-424), `hbcount++` writer 하나 (426), 주기 조정 (60-84). src/ddsi_endpoint.c 631-659 (`ddsi_writer_must_have_hb_scheduled`: 모두 확인하면 멈춤), src/ddsi_endpoint_match.c 810-815 (`m->seq = wr->seq`), 852-860 (매칭 뒤 HEARTBEAT), 1149-1163 (pre-emptive 예약). defconfig.c 65-80: HeartbeatInterval 100 ms (min 5 ms, sched min 20 ms, max 8 s), NackDelay 100 ms, AckDelay 10 ms, PreEmptiveAckDelay 10 ms, RetransmitMergingPeriod 5 ms.
+- Fast DDS `v3.6.1` (`4e81e8b7`): include/fastdds/rtps/attributes/WriterAttributes.hpp 61-67 (initial_heartbeat_delay 12 ms, heartbeat_period 3 s, nack_response_delay 5 ms, nack_supression_duration 0), ReaderAttributes.hpp 49-51 (initial_acknack_delay 70 ms, heartbeat_response_delay 5 ms), src/cpp/rtps/builtin/discovery/endpoint/EDPSimple.cpp 58-61 (SEDP: 1 s, 100 ms, 10 ms, 10 ms). src/cpp/rtps/reader/WriterProxy.cpp `perform_initial_ack_nack` 500-545 (`SequenceNumberSet_t sns(SequenceNumber_t(0, 0))` 514, F 없음, HEARTBEAT를 받기 전까지 간격을 두 배로 529-534), `process_heartbeat` 562-627 (`last_heartbeat_count_ < count` 577, uint32). src/cpp/rtps/reader/StatefulReader.cpp `send_acknack` 1605-1680 (base = available_changes_max + 1, 빠진 것이 있거나 HEARTBEAT에 F가 없을 때만, `final = sns.empty()` 1672). src/cpp/rtps/writer/StatefulWriter.cpp `send_heartbeat_piggyback_nts_` 1886-1909 (history full이거나 `next_all_acked_notify_sequence_ < get_seq_num_min()`), `send_heartbeat_nts_` 1846-1884 (빈 history면 next - 1), `process_acknack` 1952-2037 (base > 0이면 요청 처리, 빈 집합 + F 없음은 pre-emptive로 보고 HEARTBEAT 2007), 매칭 때 VOLATILE reader에게 cache의 change를 GAP 하나로 (1168), 매칭 HEARTBEAT (1188). src/cpp/rtps/messages/CDRMessage.cpp 218-248 (`readSequenceNumberSet`), MessageReceiver.cpp 1142-1199. src/cpp/rtps/writer/ReaderProxy.hpp 308-319 (`check_and_set_acknack_count`), ReaderProxy.cpp 118-152 (`start`). src/cpp/rtps/messages/RTPSGapBuilder.cpp 31-85 (GAP 묶기). 두 벤더 소스는 서브에이전트가 읽고 핵심 줄 (0/0 처리, pre-emptive 생성, piggyback, 기본값, `send_acknack`의 F, HEARTBEAT 범위)은 직접 다시 확인했다.
+- Fast DDS의 piggyback이 "두 번에 한 번"인 이유는 소스를 손으로 따라간 추정이다 (KEEP_LAST 1, 확인이 수 ms 안에 오면 `next_all_acked_notify_sequence_`가 번갈아 앞서고 뒤선다). 실행해서 확인하지 않았다. 본문에는 조건만 적고 "두 번에 한 번"의 원인은 단정하지 않는다.
 
 ## 확인할 것
-cyclone-fastdds 캡처에서 나온 관찰과 가설이다. 이 chapter에서 규격으로 확인하고, 맞으면 구현이나 규칙으로 옮기고 지운다.
-- HEARTBEAT의 firstSN > lastSN (예: `HB 12-11`, `HB 2-1`): firstSN은 "샘플이 없으면 다음에 쓸 가장 작은 번호"다 (RTPS 2.5 Sec. 8.3.8.6 표). 매칭 전에 쓴 샘플이 VOLATILE reader에게 가지 않는 것 ([reliable-cyclone-pub](../../captures/cyclone-fastdds/README.md#reliable-cyclone-pub) seq 1-11, reliable-fastdds-pub seq 1)과 함께 확인한다.
-- HEARTBEAT 전에 나가는 ACKNACK (pre-emptive): Sec. 8.4.2.3은 reader가 writer를 처음 발견했을 때 최적화로 보낼 수 있고, writer는 답하지 않아도 된다고 한다. Cyclone은 Fast DDS의 사용자 reader가 보낸 이 ACKNACK (reliable-cyclone-pub 33-46)에 답하지 않았다.
-- Fast DDS의 pre-emptive ACKNACK는 bitmapBase가 0이다 (reliable-cyclone-pub 33). Sec. 9.4.2.6은 유효한 SequenceNumberSet에 bitmapBase >= 1을 요구한다. mdds writer가 이것을 받으면 어떻게 할지 정한다.
-- HEARTBEAT를 DATA에 얹는 빈도: Cyclone은 DATA마다, Fast DDS는 두 번에 한 번. Sec. 8.4.15.4가 허용하는 범위와 mdds의 기본값.
+- [합칠 때] chapter8의 HistoryCache / CacheChange로 `reliable/chapter8_stand_in.rs`를 바꾼다. writer가 쓰는 것은 `WriterHistory`의 네 메서드 (`get_change`, `seq_num_min`, `seq_num_max`, `next_after`)와 `CacheChange`의 세 필드 (`writer_guid`, `sequence_number`, `data`)뿐이다. reader는 `CacheChange`를 돌려주기만 한다.
+- [합칠 때] chapter8의 UDP 드라이버에 reliable writer / reader를 붙인다: 받은 메시지를 `Message::parse`로 읽으며 `Receiver`를 갱신하고, DATA / HEARTBEAT / GAP / ACKNACK을 `handle_*`에 넘기고, `Ignored::Invalid`이면 그 메시지의 나머지를 버린다 (Sec. 8.3.4.1 규칙 6). `next_deadline()`까지 기다렸다 `poll(now)`하고, `Transmit::to_message`의 바이트를 `locators`로 보낸다. 그다음 본문 5.2 (mdds 프로세스 둘의 reliable 통신. 가능하면 `tc netem`으로 손실을 넣는다)를 실제로 돌리고 기대 결과를 그 출력으로 쓴다.
+- [합칠 때] 본문 1.1의 출발점 (`book/09-spdp/code`)과 스냅샷 `book/10-reliable/code/`를 만든다. Lab 10-2 ~ 10-4의 명령을 `my-code/`에서 다시 돌린다.
+- 벤더와의 reliable 상호운용 (SEDP 위에서)은 chapter11에서 처음 일어난다. 그때 확인할 것: Fast DDS reader가 mdds writer의 매칭 직후 HEARTBEAT를 받고 기다리지 않는가, mdds가 0/0을 무시해도 Fast DDS reader가 70 ms부터 두 배씩 늘리는 ACKNACK을 멈추는가 (HEARTBEAT 하나면 멈춘다는 소스 읽기), 규격 기본 지연 (200 ms / 500 ms)이 SEDP 교환을 얼마나 늦추는가.
+- Fast DDS piggyback "두 번에 한 번"의 원인 (위). Fast DDS 로그나 디버거로 확인할 수 있다.
+- 받는 쪽 버퍼 상한 (`received`)과 cache 상한. RESOURCE_LIMITS, HISTORY와 함께 chapter13.
 
 ## 완료 기준
-- I/O-free core 테스트 하네스에서 무작위 손실/중복/재정렬을 주입해도 순서대로 빠짐없이 전달된다 (property test).
+- I/O-free core 시험 하네스에서 무작위 손실, 중복, 재정렬을 넣어도 순서대로 빠짐없이 전달된다 (property test). -> `reliable_lossy_network` 통과.
+- 캡처 두 개를 정답으로 mdds reader의 ACKNACK과 mdds writer의 HEARTBEAT 범위가 벤더와 같다. -> `reliable_captures` 통과.
+- `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`가 통과한다. -> 통과 (2026-11-17, chapter7 `dd0a21f` 위).
+- [합칠 때] chapter8 드라이버 위에서 mdds 둘이 실제 UDP로 reliable 통신하고 (Lab 10-5), 스냅샷 `book/10-reliable/code`에서도 검사가 통과한다.
 
 ## 진행 기록
-- (날짜, 결정이나 막힌 점 한 줄, 근거 문서 링크. 규칙은 CLAUDE.md "문서 갱신 규칙")
+- 2026-11-17: RTPS 2.5의 ReaderProxy는 change별 상태가 아니라 highestSent / 확인 / 요청 집합이고, reader 쪽은 LOST가 아니라 NOT_AVAILABLE이다. 옛 체크리스트를 고쳤다 -> [결정](#결정)
+- 2026-11-17: bitmapBase 0 ACKNACK은 무효로 무시. Cyclone은 eProsima에게만 고쳐 받고 Fast DDS는 받는다. reliable-cyclone-pub에서 Cyclone이 답하지 않은 것은 reader를 아직 몰라서였다 -> [결정](#결정)
+- 2026-11-17: `mdds-rtps::reliable` 구현 (chapter8 HistoryCache는 임시 대역), 단위 28, 가짜 네트워크 시험, 캡처 비교 시험 -> [Lab](#lab)
+- 2026-11-17: 본문 초안. 5.2와 1.1은 합칠 때 -> [본문](../../book/10-reliable/README.md)

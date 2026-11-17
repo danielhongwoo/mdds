@@ -54,6 +54,10 @@
 - **데이터 표현 (PID_DATA_REPRESENTATION)**: writer와 reader가 SEDP의 정보에 실어 알리는, 자기가 쓰거나 받을 수 있는 표현 (XCDR, XCDR2)의 목록. 비어 있으면 XCDR로 본다 (DDS-XTypes 1.3 Sec. 7.6.3.1.1).
 - **pre-emptive ACKNACK**: reader가 HEARTBEAT를 받기 전에 보내는 ACKNACK. 평소 reader는 HEARTBEAT에 답할 때만 ACKNACK를 보내지만, writer를 처음 찾았을 때는 최적화로 먼저 보낼 수 있다. writer가 여기에 답할 의무는 없다 (RTPS 2.5 Sec. 8.4.2.3).
 - **HEARTBEAT piggyback**: writer가 DATA 서브메시지 바로 뒤에 HEARTBEAT를 같은 메시지에 넣어 보내는 것 (RTPS 2.5 Sec. 8.4.15.4).
+- **HEARTBEAT, ACKNACK, GAP**: reliable 통신의 세 서브메시지. HEARTBEAT는 writer가 가진 번호의 범위 (firstSN: 가진 가장 작은 번호, 가진 것이 없으면 아직 쓰지 않은 가장 작은 번호. lastSN: 지금까지 쓴 가장 큰 번호)를 알린다. ACKNACK은 reader가 "base - 1까지 모두 받았고 집합의 번호는 받지 못했다"를 알린다. GAP은 writer가 "이 번호들은 보내지 않는다"를 알린다. 셋 다 F 같은 플래그를 서브메시지 헤더에 싣는다 (RTPS 2.5 Sec. 8.3.8.1, 8.3.8.4, 8.3.8.6).
+- **ReaderProxy, WriterProxy**: reliable writer가 매칭된 reader마다 두는 상태 (보낸 가장 큰 번호, 확인받은 번호, 다시 보내 달라고 요청받은 번호)와, reliable reader가 매칭된 writer마다 두는 상태 (번호마다 UNKNOWN, MISSING, RECEIVED, NOT_AVAILABLE 가운데 하나). 이것을 두는 writer와 reader를 StatefulWriter, StatefulReader라고 한다 (RTPS 2.5 Sec. 8.4.7.5, 8.4.10.4, 8.4.10.5).
+- **Count (HEARTBEAT, ACKNACK)**: 보낼 때마다 늘리는 32비트 번호. 받는 쪽은 앞에 받은 것보다 크지 않은 Count를 같은 서브메시지의 중복으로 보고 버린다. 한 바퀴 돌 수 있으므로 두 값의 차이로 비교한다 (RTPS 2.5 Sec. 8.4.15.7).
+- **DURABILITY QoS (VOLATILE, TRANSIENT_LOCAL)**: writer가 쓴 샘플을 그 뒤에 매칭된 reader에게도 주는가. 기본값 VOLATILE이면 쓸 때 이미 알던 reader에게만 주고, TRANSIENT_LOCAL이면 writer가 보관한 샘플을 늦게 온 reader에게도 준다 (DDS 1.4 Sec. 2.2.3.4).
 - **ContentFilteredTopic**: 기존 토픽에 SQL 비슷한 조건식 (예: `color = %0`)을 붙여 조건에 맞는 샘플만 받는 DCPS 토픽. 구독자가 SEDP에 `PID_CONTENT_FILTER_PROPERTY`로 조건을 알리므로 발행자 쪽에서 미리 거를 수도 있다. shape_main은 구독자에게 `-c`를 주면 이것을 만든다.
 
 ## 직렬화

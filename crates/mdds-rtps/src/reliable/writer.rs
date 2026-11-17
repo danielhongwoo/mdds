@@ -46,12 +46,14 @@ impl WriterConfig {
     }
 }
 
-/// 매칭할 때 reader 쪽 DURABILITY가 정하는 것: 매칭 전에 쓴 change를 그 reader에게 보내는가.
+/// 매칭 전에 쓴 change를 그 reader에게 보내는가. 매칭하는 쪽 (chapter11)이 writer와 reader의
+/// DURABILITY QoS로 정해서 넘긴다.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReaderDurability {
-    /// 매칭 뒤에 쓴 change만 보낸다. 사용자 토픽의 기본값이다 (DDS 1.4 Sec. 2.2.3.4).
+    /// 매칭 뒤에 쓴 change만 보낸다. DURABILITY의 기본값 VOLATILE이다 (DDS 1.4 Sec. 2.2.3 표,
+    /// 2.2.3.4).
     Volatile,
-    /// writer의 HistoryCache에 남은 change를 모두 보낸다. SEDP가 쓴다 (chapter11).
+    /// writer의 HistoryCache에 남은 change를 모두 보낸다. SEDP가 쓴다 (chapter11, 13).
     TransientLocal,
 }
 
