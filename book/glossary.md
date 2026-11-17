@@ -16,7 +16,7 @@
 - **SampleInfo**: reader가 샘플마다 함께 받는 정보. sample_state (READ / NOT_READ: 이 샘플을 읽은 적이 있는가), view_state (NEW / NOT_NEW: 이 인스턴스를 처음 보는가), instance_state (ALIVE / NOT_ALIVE_DISPOSED / NOT_ALIVE_NO_WRITERS), valid_data (샘플에 값이 있는가, key뿐인가) 등 (DDS 1.4 Sec. 2.2.2.5.1).
 - **브로커 (broker)**: 모든 메시지가 거쳐 가는 중앙 서버. MQTT가 이 방식이다. DDS의 와이어 프로토콜은 브로커에 기대지 않는다 (RTPS 2.5 Sec. 7.2).
 - **단일 장애점 (single point of failure)**: 그 하나가 멈추면 전체가 멈추는 구성 요소. 이중화와 failover로 없앤다.
-- **lease**: 참가자가 SPDP 공지에 실어 보내는 유효 기간 (leaseDuration). 상대는 그 참가자의 공지가 이 기간 넘게 갱신되지 않으면 사라진 것으로 보고 정리한다 (RTPS 2.5 Sec. 8.5.3.3, 8.5.5.2). 기간은 구현의 설정값이고 (예: Cyclone DDS 10초, Fast DDS 20초), 공지에 값이 없으면 100초로 본다 (RTPS 2.5 표 9.19).
+- **lease**: 참가자가 SPDP 공지에 실어 보내는 유효 기간 (leaseDuration). 상대는 그 참가자의 공지가 이 기간 넘게 갱신되지 않으면 사라진 것으로 보고 정리한다 (RTPS 2.5 Sec. 8.5.3.3, 8.5.5.2). 규격은 공지를 받을 때 갱신한다고 적지만, Cyclone DDS 11.0.1과 Fast DDS 3.6.1은 그 참가자에게서 온 어떤 메시지든 받으면 갱신한다. 기간은 구현의 설정값이고 (예: Cyclone DDS 10초, Fast DDS 20초), 공지에 값이 없으면 100초로 본다 (RTPS 2.5 표 9.19).
 - **DDS-XRCE** (DDS for eXtremely Resource Constrained Environments): 자원이 극히 제한된 기기를 위한 OMG 규격. 작은 기기 (Client)는 Agent를 거쳐 DDS에 붙고, Agent가 대신 DDS 참가자가 된다. micro-ROS가 이 방식을 쓴다.
 
 ## 모델
@@ -38,6 +38,8 @@
 - **로케이터 (locator)**: 패킷을 보낼 곳을 나타내는 주소 종류, 주소, 포트의 묶음 (예: UDPv4 172.28.0.10:44686). 참가자는 자기가 받는 로케이터를 SPDP와 SEDP의 정보에 실어 알리고, 상대는 그것을 읽어 보낸다.
 - **메타트래픽 (metatraffic)**: 디스커버리와 liveliness 같은 내장 엔드포인트의 트래픽. 사용자 데이터 트래픽과 구분해 부르는 이름이고, 기본 포트도 따로 있다 (도메인 0의 참가자 0이면 메타트래픽 유니캐스트 7410, 사용자 데이터 유니캐스트 7411. RTPS 2.5 Sec. 9.6.2).
 - **SPDP**(Simple Participant Discovery Protocol): 같은 도메인의 참가자(DomainParticipant)끼리 서로를 찾는 프로토콜. 각 참가자가 미리 정한 주소 (기본은 멀티캐스트 239.255.0.1. 설정한 유니캐스트 주소도 가능)로 "나는 누구이고 어느 주소로 연락하면 된다"를 주기적으로 알린다(best-effort). 규격의 기본 주기는 30초이고 구현마다 다르게 설정한다 (RTPS 2.5 Sec. 9.6.2.4).
+- **SPDPdiscoveredParticipantData (참가자 정보)**: SPDP가 공지하는 내용. 참가자 GUID (key), 프로토콜 버전, vendorId, 도메인 번호와 domainTag, 메타트래픽 로케이터와 기본 로케이터, 가진 내장 엔드포인트의 비트 집합 (BuiltinEndpointSet), leaseDuration 등이다 (RTPS 2.5 Sec. 8.5.3.2 Table 8.78). 와이어에서는 PL_CDR 페이로드이고 속성 하나가 ParameterId 하나다 (Sec. 9.6.3.2). 떠날 때는 PID_STATUS_INFO의 D / U 비트를 세운 DATA로 알리고, 이때 페이로드에는 PID_PARTICIPANT_GUID만 싣거나 inline QoS의 key hash로 누구인지 알린다.
+- **Duration_t**: RTPS 와이어의 시간 길이. 초 (부호 있는 32비트)와 2^-32초 단위의 분수 (32비트)로, 시간 = seconds + fraction / 2^32다. 무한대는 {0x7fffffff, 0xffffffff} (RTPS 2.5 Sec. 9.3.2.1, 9.3.2.3). 2.4 이전 판은 이 표현을 정하지 않았다.
 - **SEDP**(Simple Endpoint Discovery Protocol): SPDP로 찾은 참가자끼리 각자의 DataWriter/DataReader(엔드포인트)의 토픽/타입/QoS 정보를 교환하고, 서로 맞는 쌍을 매칭하는 프로토콜(reliable). 이름의 "Simple"은 RTPS가 기본 제공하는 방식이라는 뜻으로, 벤더가 다른 디스커버리 방식을 쓸 수도 있다.
 - **매칭 (matching)**: 상대의 writer 또는 reader를 SEDP로 알게 된 뒤, 자기 쪽 엔드포인트와 짝이 맞는지 판정해 통신 상대로 등록하는 일. 토픽 이름과 타입이 같고, partition이 겹치고, 양쪽 QoS가 호환될 때 (reader가 요구한 수준을 writer가 제공할 때) 매칭된다. shape_main은 매칭되면 `on_publication_matched` / `on_subscription_matched`를 찍는다.
 - **벤더 전용 서브메시지 / PID (vendor-specific submessage / ParameterId)**: RTPS가 벤더 확장용으로 비워 둔 번호 구간. 서브메시지 ID 0x80-0xff, ParameterId 0x8000-0xffff (RTPS 2.5 Sec. 9.4.5.1.1, Sec. 9.4.2.11 표 9.6). 받는 쪽은 모르는 벤더의 서브메시지를 건너뛰고 나머지를 계속 해석한다 (RTPS 2.5 Sec. 8.3.4.1). 모르는 ParameterId도 건너뛰되, must-understand 비트 (0x4000)가 켜진 것을 모르면 그 서브메시지를 버린다 (표 9.6). 예: 이 책이 쓰는 Fast DDS 3.6.1은 통계 모듈이 모든 메시지 끝에 서브메시지 0x80 (60바이트)을 붙인다. Wireshark는 이것을 `Unknown[80]`으로 표시한다.

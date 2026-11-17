@@ -49,7 +49,7 @@ Rust를 뺀 나머지의 설치와 설정은 chapter1에서 한다.
 | 6 | [CDR 직렬화](06-cdr/README.md) | [06-cdr](../docs-for-agent/notes/06-cdr.md) |
 | 7 | [RTPS 메시지](07-rtps-messages/README.md) | [07-rtps-messages](../docs-for-agent/notes/07-rtps-messages.md) |
 | 8 | [Best-effort 전송과 UDP](08-best-effort-udp/README.md) | [08-best-effort-udp](../docs-for-agent/notes/08-best-effort-udp.md) |
-| 9 | 참가자 디스커버리 (SPDP) | [09-spdp](../docs-for-agent/notes/09-spdp.md) |
+| 9 | [참가자 디스커버리 (SPDP)](09-spdp/README.md) | [09-spdp](../docs-for-agent/notes/09-spdp.md) |
 | 10 | Reliable 프로토콜 | [10-reliable](../docs-for-agent/notes/10-reliable.md) |
 | 11 | 엔드포인트 디스커버리와 매칭 (SEDP): 첫 상호운용 | [11-sedp-matching](../docs-for-agent/notes/11-sedp-matching.md) |
 | 12 | ROS 2와 통신하기 | [12-ros2-interop](../docs-for-agent/notes/12-ros2-interop.md) |
@@ -151,6 +151,7 @@ chapter마다 다루는 소제목과, 뒤 chapter로 미루는 것을 적는다.
 - SPDPdiscoveredParticipantData와 PID
 - 주기 공지와 로케이터
 - lease와 사라진 참가자 정리
+- 떠남을 알리는 DATA (key만 싣는 DATA, KeyHash)
 - 벤더마다 다른 공지 방식 (캡처)
 - 미루는 것: 엔드포인트 정보 교환 (11), 멀티캐스트를 쓰지 않는 디스커버리와 디스커버리 서버 (19)
 
