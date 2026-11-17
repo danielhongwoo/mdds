@@ -15,6 +15,10 @@ cargo test --workspace
 ```
 - `rustfmt`는 기본 설정을 쓴다 (`rustfmt.toml` 없음).
 
+## fuzz
+- fuzz 대상은 crate 안의 `fuzz/` (cargo-fuzz)에 둔다 (지금은 `crates/mdds-rtps/fuzz/`). nightly가 필요하므로 루트 워크스페이스에 넣지 않고, 위의 stable 검사와 따로 실행한다: `cd crates/mdds-rtps && cargo +nightly fuzz run <대상> -- -max_total_time=<초>`.
+- `fuzz/corpus/`, `fuzz/artifacts/`는 커밋하지 않는다. fuzz가 찾은 입력은 고친 뒤 단위 테스트로 옮겨 stable 검사에서 지킨다.
+
 ## 테스트 배치
 - 단위 테스트: 모듈 안 `#[cfg(test)]`.
 - pcap 기반 골든 테스트와 상호운용 테스트: 크레이트의 `tests/`. 입력 캡처는 저장소 루트의 `captures/` ([captures.md](captures.md)).

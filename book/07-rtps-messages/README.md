@@ -56,7 +56,7 @@ tshark -r captures/cyclone-fastdds/reliable-cyclone-pub.pcap -Y "frame.number ==
 ```
 
 읽는 법은 다섯 줄이다. 규격의 근거는 3절에서 본다.
-1. 처음 20바이트는 메시지 헤더다: `RTPS` 4바이트, 프로토콜 버전 2바이트, vendorId 2바이트, 보낸 참가자의 guidPrefix 12바이트.
+1. 처음 20바이트는 메시지 헤더다: `RTPS` 4바이트, 프로토콜 버전 2바이트, vendorId 2바이트, 보낸 참가자를 가리키는 12바이트 (guidPrefix).
 2. 그 뒤는 서브메시지의 연속이다. 서브메시지는 헤더 4바이트로 시작한다: 종류 (id) 1바이트, 플래그 1바이트, 길이 2바이트.
 3. 플래그의 최하위 비트가 1이면 그 서브메시지는 리틀 엔디안이다. 길이 필드부터 그 엔디안으로 읽는다.
 4. 길이는 헤더 4바이트 뒤부터 다음 서브메시지 헤더까지의 바이트 수다. 다음 서브메시지는 "지금 위치 + 4 + 길이"에서 시작한다.
@@ -124,7 +124,7 @@ tshark -r captures/cyclone-fastdds/reliable-cyclone-pub.pcap -Y "frame.number ==
    0030  00 00 00 00 01 00 00 00 01 00 00 00 00 00 00 80
    0040  01 00 00 00
    ```
-   INFO_DST의 내용 12바이트 `01 0f a7 85 2b 01 33 2b 00 00 00 00`은 guidPrefix다. 이 메시지를 보낸 Cyclone의 것 (헤더의 `01 10 04 b1 ...`)이 아니라 받는 Fast DDS 참가자의 것이다. ACKNACK의 내용은 다음과 같다.
+   INFO_DST의 내용 12바이트 `01 0f a7 85 2b 01 33 2b 00 00 00 00`은 guidPrefix다. 이 메시지를 보낸 Cyclone의 것 (헤더의 `01 10 04 b1 ...`)이 아니라 받는 Fast DDS 참가자의 것이다 (앞 2바이트 `01 0f`가 Fast DDS의 vendorId다). ACKNACK의 내용은 다음과 같다.
 
    | 위치 | 크기 | 필드 | 바이트 | 값 |
    |---|---|---|---|---|
@@ -163,7 +163,7 @@ tshark -r captures/cyclone-fastdds/reliable-cyclone-pub.pcap -Y "frame.number ==
    | 0x30 | 4 + 76 | DATA | `15 07 4c 00` ... | 플래그 0x07, 길이 0x4c = 76 |
    | 0x80 | 4 + 56 | 종류 0x80 | `80 01 38 00` ... | 길이 0x38 = 56 |
 
-   20 + 16 + 12 + 80 + 60 = 188이다. DATA의 내용 76바이트는 프레임 50보다 24바이트 길다. 고정 필드 20바이트 (readerId가 이번에는 `00 00 02 07`로 정해져 있다) 뒤, 페이로드 `00 01 00 00 05 00 00 00 ...` 앞에 `70 00 10 00` + 16바이트 + `01 00 00 00`이 끼어 있다. 플래그가 0x05가 아니라 0x07인 것이 이 24바이트가 있다는 표시다 (inline QoS. 3.4절과 3.6절). 종류 0x80은 읽는 법 5의 목록에 없다. 그래도 길이 56을 알므로 메시지의 끝까지 정확히 건너뛸 수 있다.
+   20 + 16 + 12 + 80 + 60 = 188이다. DATA의 내용 76바이트는 프레임 50보다 24바이트 길다. 고정 필드 20바이트 (readerId가 이번에는 `00 00 02 07`로 정해져 있다) 뒤, 페이로드 `00 01 00 00 05 00 00 00 ...` 앞에 `70 00 10 00` + 16바이트 + `01 00 00 00`이 들어 있다. 플래그가 0x05가 아니라 0x07인 것이 이 24바이트가 있다는 표시다 (inline QoS. 3.4절과 3.6절). 종류 0x80은 읽는 법 5의 목록에 없다. 그래도 길이 56을 알므로 메시지의 끝까지 정확히 건너뛸 수 있다.
 
    </details>
 
@@ -177,7 +177,7 @@ tshark -r captures/cyclone-fastdds/reliable-cyclone-pub.pcap -Y "frame.number ==
 #### 2.1.5 확인 질문
 
 - 프레임 50에서 HEARTBEAT 헤더의 위치 0x58은 어느 필드의 값으로 계산했는가?
-- 프레임 44의 비트맵 워드가 `00 00 00 a0`이었다면 표기는 무엇이고 (numBits는 3이라고 하자) 어느 번호를 가리키는가?
+- 프레임 44의 비트맵 워드가 `00 00 00 c0`이었다면 표기는 무엇이고 (numBits는 2라고 하자) 어느 번호를 가리키는가?
 
 #### 2.1.6 이 chapter에서 답하지 않는 것
 
@@ -201,7 +201,7 @@ tshark -r captures/cyclone-fastdds/reliable-cyclone-pub.pcap -Y "frame.number ==
 | 6 | 2 | vendorId | 구현을 만든 벤더. OMG가 배정한다 |
 | 8 | 12 | guidPrefix | 보낸 참가자. 서브메시지에 나오는 entityId 앞에 붙는 기본값 |
 
-헤더가 무효인 경우는 셋이다: 20바이트가 안 되거나, 처음이 `RTPS`가 아니거나, major 버전이 받는 구현이 지원하는 것보다 크다 (Sec. 8.3.6.3). minor 버전이 달라도 무효가 아니다. Lab 7-1의 두 벤더가 2.2와 2.5로 서로 통신하는 근거다. 헤더의 구조와 서브메시지 헤더의 구조는 major 버전 2 안에서 바뀌지 않는다고 규격이 못 박아 두었다 (Sec. 9.4.4, 9.4.5.1).
+헤더가 무효인 경우는 셋이다: 20바이트가 안 되거나, 처음이 `RTPS`가 아니거나, major 버전이 받는 구현이 지원하는 것보다 크다 (Sec. 8.3.6.3). minor 버전이 달라도 무효가 아니다. Lab 7-1의 두 벤더가 2.2와 2.5로 서로 통신하는 근거다. 헤더의 구조와 서브메시지 헤더의 구조는 major 버전 2 안에서 바뀌지 않는다고 규격이 명시한다 (Sec. 9.4.4, 9.4.5.1).
 
 ### 3.2 서브메시지 헤더
 
@@ -239,9 +239,9 @@ tshark -r captures/cyclone-fastdds/reliable-cyclone-pub.pcap -Y "frame.number ==
 | Locator | 24 | kind (int32), port (uint32), address 16바이트 | Sec. 9.3.2.4 |
 | Count | 4 | int32 | Sec. 9.4.2.13 |
 
-**GUID.** 엔티티 (참가자, writer, reader)의 전역 식별자다. 한 참가자의 엔티티는 모두 같은 GuidPrefix를 쓰고, EntityId가 참가자 안에서 엔티티를 가린다. GuidPrefix의 앞 2바이트는 vendorId와 같아야 한다 (Sec. 9.3.1.5). 벤더마다 나머지 10바이트를 만드는 방법이 달라도 서로 겹치지 않게 하려는 것이다. EntityId의 마지막 바이트 entityKind는 상위 2비트가 사용자 정의 (00) / 내장 (11) / 벤더 전용 (01)을, 하위 6비트가 종류를 나타낸다 (Sec. 9.3.1.2 표 9.1). Lab 7-1의 `00 00 02 02`는 사용자 정의 writer (key 있음, 0x02), `00 00 04 c7`은 내장 reader (key 있음, 0xc7)다. 내장 엔티티의 EntityId는 규격이 값까지 정해 두었다 (Sec. 9.3.1.3 표 9.2). 그래서 처음 만난 참가자의 디스커버리 writer에게 바로 말을 걸 수 있다.
+**GUID.** 엔티티 (참가자, writer, reader)의 전역 식별자다. 한 참가자의 엔티티는 모두 같은 GuidPrefix를 쓰고, EntityId가 참가자 안에서 엔티티를 가린다. GuidPrefix의 앞 2바이트는 vendorId와 같아야 한다 (Sec. 9.3.1.5). 벤더마다 나머지 10바이트를 만드는 방법이 달라도 서로 겹치지 않게 하려는 것이다. EntityId의 마지막 바이트 entityKind는 상위 2비트가 사용자 정의 (00) / 내장 (11) / 벤더 전용 (01)을, 하위 6비트가 종류를 나타낸다 (Sec. 9.3.1.2 표 9.1). Lab 7-1의 `00 00 02 02`는 사용자 정의 writer (key 있음, 0x02), `00 00 04 c7`은 내장 reader (key 있음, 0xc7)다. 내장 엔티티의 EntityId는 규격이 값까지 정해 두었다 (Sec. 9.3.1.3 표 9.2). 그래서 처음 만난 참가자에게도 디스커버리 메시지를 어느 entityId로 보낼지 미리 안다.
 
-**SequenceNumber.** writer가 change마다 1부터 차례로 붙이는 64비트 번호다 (Sec. 8.3.5.4). 와이어에서는 32비트 둘로 나뉘고 high가 먼저다. 엔디안이 바뀌면 각 32비트 안의 바이트 순서만 바뀌고 high와 low의 순서는 그대로다.
+**SequenceNumber.** writer는 샘플을 쓰거나 인스턴스를 지울 때마다 변경 (change) 하나를 만들고 1부터 차례로 번호를 붙인다. 그 64비트 번호가 SequenceNumber다 (Sec. 8.3.5.4). 와이어에서는 32비트 둘로 나뉘고 high가 먼저다. 엔디안이 바뀌면 각 32비트 안의 바이트 순서만 바뀌고 high와 low의 순서는 그대로다.
 
 **SequenceNumberSet.** bitmapBase부터 최대 256개 범위 안에서 번호들의 집합을 비트맵으로 나타낸다. ACKNACK이 "못 받은 번호"를, GAP이 "보내지 않을 번호"를 적는 데 쓴다. numBits가 뜻이 있는 비트 수이고, 워드 수는 M = (numBits + 31) / 32다. 번호 n의 비트는 `d = n - bitmapBase`일 때 워드 `d / 32`의 `1 << (31 - d % 32)`다 (Sec. 9.4.2.6). 곧 bitmapBase의 비트가 첫 워드의 최상위 비트다. numBits 하나가 비트 수와 워드 수를 겸하므로 이 타입은 CDR의 sequence가 아니라고 규격이 따로 적어 두었다. 유효한 집합의 조건은 bitmapBase >= 1과 0 <= numBits <= 256이다.
 
@@ -265,7 +265,7 @@ tshark -r captures/cyclone-fastdds/reliable-cyclone-pub.pcap -Y "frame.number ==
 | PAD | 0x01 | 없음 | 뜻 없는 바이트 (길이만큼) | Sec. 9.4.5.13 |
 
 앞의 넷은 writer와 reader 사이에 오가는 것이고 (엔티티 서브메시지), 뒤의 넷은 뒤따르는 서브메시지의 문맥을 바꾸거나 자리만 차지한다. 각각의 역할은 한 줄씩만 적는다. 언제 보내는지는 chapter8과 chapter10에서 다룬다.
-- **DATA**: writer가 change 하나를 전한다. D 플래그면 페이로드가 샘플의 값, K 플래그면 key다. 둘 다 있는 것은 무효이고, 둘 다 없으면 페이로드가 없다 (Sec. 9.4.5.4.1). N 플래그는 페이로드가 표준 형식이 아니라는 표시다 (DDS-Security가 바꾼 페이로드 등).
+- **DATA**: writer가 변경 하나를 전한다. D 플래그면 페이로드가 샘플의 값, K 플래그면 key다. 둘 다 있는 것은 무효이고, 둘 다 없으면 페이로드가 없다 (Sec. 9.4.5.4.1). N 플래그는 페이로드가 표준 형식이 아니라는 표시다 (DDS-Security가 바꾼 페이로드 등).
 - **HEARTBEAT**: writer가 가지고 있는 번호의 범위 (firstSN ~ lastSN)를 알린다. F 플래그는 reader가 답하지 않아도 된다는 뜻이다.
 - **ACKNACK**: reader가 bitmapBase 앞까지는 모두 받았고 비트맵에 든 번호는 받지 못했다고 알린다.
 - **GAP**: writer가 gapStart부터 gapList의 bitmapBase 앞까지, 그리고 gapList에 든 번호는 보내지 않는다고 알린다.
@@ -276,7 +276,7 @@ tshark -r captures/cyclone-fastdds/reliable-cyclone-pub.pcap -Y "frame.number ==
 
 DATA의 `octetsToInlineQos`는 이 필드 바로 뒤부터 inlineQos까지의 바이트 수다. 지금 판에서는 늘 16 (readerId 4 + writerId 4 + writerSN 8)이다. 그런데도 필드로 둔 것은 뒤 판이 writerSN 뒤에 필드를 더할 수 있게 하기 위해서이고, 받는 쪽은 16이라고 가정하지 말고 늘 이 값으로 inlineQos의 위치를 찾아야 한다 (Sec. 9.4.5.4.3). `extraFlags`는 플래그 8비트가 모자랄 때를 위한 자리로, 지금은 0이다.
 
-규격에는 이 밖에 DATA_FRAG, HEARTBEAT_FRAG, NACK_FRAG (큰 샘플의 조각. chapter15), INFO_REPLY, INFO_REPLY_IP4 (답을 보낼 주소), RTPS_HE (HeaderExtension)가 있다. HEARTBEAT의 G 플래그와 GAP의 G, F 플래그는 내용 뒤에 필드를 더 붙인다. 이 chapter의 코드는 이것들을 해석하지 않고 3.7절의 규칙대로 지나간다.
+규격에는 이 밖에 DATA_FRAG, HEARTBEAT_FRAG, NACK_FRAG (큰 샘플의 조각. chapter15), INFO_REPLY, INFO_REPLY_IP4 (답을 보낼 주소), RTPS_HE (HeaderExtension)가 있다. HEARTBEAT의 G 플래그와 GAP의 G, F 플래그는 내용 뒤에 필드를 더 붙인다. 이 chapter의 코드는 이것들을 해석하지 않고 3.7절의 규칙대로 건너뛴다.
 
 ### 3.5 Receiver: 메시지를 읽는 동안의 상태
 
@@ -298,7 +298,7 @@ DATA의 readerId가 ENTITYID_UNKNOWN (`00 00 00 00`)이면 destGuidPrefix의 참
 
 ### 3.6 ParameterList
 
-프레임 32의 DATA 안에 끼어 있던 24바이트 (`70 00 10 00` + 16바이트 + `01 00 00 00`)는 ParameterList다. (id, 길이, 값)을 늘어놓은 목록으로, 두 곳에 쓰인다. DATA의 inlineQos, 그리고 디스커버리 DATA의 페이로드다 (chapter3에서 펼쳐 본 `PID_TOPIC_NAME`이 그 안의 파라미터다).
+프레임 32의 DATA 안에 들어 있던 24바이트 (`70 00 10 00` + 16바이트 + `01 00 00 00`)는 ParameterList다. (id, 길이, 값)을 늘어놓은 목록으로, 두 곳에 쓰인다. DATA의 inlineQos, 그리고 디스커버리 DATA의 페이로드다 (chapter3에서 펼쳐 본 `PID_TOPIC_NAME`이 그 안의 파라미터다).
 
 | 위치 | 크기 | 필드 | 뜻 |
 |---|---|---|---|
@@ -680,7 +680,7 @@ cargo test -p mdds-rtps --lib
 
 **플래그를 뜻으로 가진 비용.** 쓰지 않는 플래그 비트를 1로 보낸 메시지는 읽었다가 다시 쓰면 그 비트가 0이 된다. 규격이 받는 쪽에 "무시하라"고 한 비트이므로 뜻은 같지만 바이트는 다르다. HEARTBEAT의 G 플래그처럼 이 chapter가 해석하지 않는 플래그와 그 뒤의 필드도 다시 쓸 때 사라진다. 캡처의 두 벤더는 이런 비트를 쓰지 않는다 (Lab 7-3).
 
-**구현하지 않은 것.** INFO_REPLY를 받으면 `Unknown`으로 지나가므로, 그 서브메시지가 알리는 "답을 보낼 주소"를 쓰지 못한다. 캡처의 두 벤더는 INFO_REPLY를 보내지 않는다.
+**구현하지 않은 것.** INFO_REPLY를 받으면 `Unknown`으로 읽고 건너뛰므로, 그 서브메시지가 알리는 "답을 보낼 주소"를 쓰지 못한다. 캡처의 두 벤더는 INFO_REPLY를 보내지 않는다.
 
 ## 5. 벤더와 맞춰 보기
 
@@ -801,8 +801,9 @@ test result: ok. 9 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out
 (무시된 둘은 3단계의 `census`와 Lab 7-4의 `write_fuzz_corpus`다.)
 
 - 메시지 2028개가 모두 같은 바이트로 다시 써진다. 두 벤더는 길이 필드에 늘 실제 길이를 쓰고, 쓰지 않는 플래그 비트를 0으로 두며, sentinel의 길이를 0으로 쓴다는 뜻이기도 하다. 하나라도 달랐다면 이 테스트가 실패했을 것이다.
-- 3단계의 표에서: 모든 서브메시지가 리틀 엔디안이다 (플래그의 최하위 비트가 1). GAP (0x08), INFO_SRC (0x0c), PAD (0x01)는 캡처에 없다. 이 셋의 코드는 규격으로만 확인한 것이다. 0x13 (HEARTBEAT_FRAG)과 0x16 (DATA_FRAG)은 large-sample에만 나오고, 이 chapter에서는 `Unknown`으로 지나간다. Fast DDS는 사용자 DATA에 inlineQos를 붙이고 (0x07) Cyclone은 dispose일 때만 붙인다 (0x0b).
-- 유효성 조건을 글자대로 적용했을 때 걸리는 것은 Fast DDS의 ACKNACK 11개다. 모두 bitmapBase 0, numBits 0 (`0/0`)이다. 캡처 README가 "bitmapBase 0은 유효한 값인가?"라고 물은 그 메시지다. 규격의 조건으로는 무효이지만, 캡처에서 이 메시지 뒤에도 두 벤더의 통신은 정상으로 이어진다. 메시지 층이 이것을 버리지 않기로 한 근거다 (4.3절).
+- 3단계의 표에서: 모든 서브메시지가 리틀 엔디안이다 (플래그의 최하위 비트가 1). GAP (0x08), INFO_SRC (0x0c), PAD (0x01)는 캡처에 없다. 이 셋의 코드는 규격으로만 확인한 것이다. 0x13 (HEARTBEAT_FRAG)과 0x16 (DATA_FRAG)은 large-sample에만 나오고, 이 chapter에서는 `Unknown`으로 읽는다.
+- DATA의 플래그에서: Fast DDS는 사용자 DATA마다 inlineQos를 붙인다 (0x07, 198개). Cyclone의 사용자 DATA에는 inlineQos가 없다 (0x05). Cyclone이 key와 inlineQos를 함께 싣는 22개 (0x0b)는 dispose 하나 (dispose-on-exit의 268)와, 종료할 때 디스커버리 writer가 보내는 `DATA(p[UD])`, `DATA(w[UD])`다. 같은 종료 메시지를 Fast DDS는 페이로드 없이 inlineQos만으로 보낸다 (0x03, 22개). D와 K 플래그가 둘 다 없는 DATA의 실제 예다.
+- 유효성 조건을 글자대로 적용했을 때 무효가 되는 것은 Fast DDS의 ACKNACK 11개다. 모두 bitmapBase 0, numBits 0 (`0/0`)이다. 캡처 README가 "bitmapBase 0은 유효한 값인가?"라고 물은 그 메시지다. 규격의 조건으로는 무효이지만, 캡처에서 이 메시지 뒤에도 두 벤더의 통신은 정상으로 이어진다. 메시지 층이 이것을 버리지 않기로 한 근거다 (4.3절).
 
 #### 5.1.5 확인 질문
 
@@ -824,7 +825,7 @@ test result: ok. 9 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out
 
 #### 5.2.1 목표
 
-네트워크에서 온 바이트는 믿을 수 없다. 깨졌을 수도, 다른 프로토콜의 것일 수도, 누군가 일부러 만든 것일 수도 있다. 읽는 코드는 어떤 입력에도 패닉하거나 멈추지 않고 오류를 돌려줘야 한다. 무작위로 변형한 입력을 계속 넣어 이것을 확인한다.
+네트워크에서 온 바이트는 믿을 수 없다. 손상됐을 수도, 다른 프로토콜의 것일 수도, 누군가 일부러 만든 것일 수도 있다. 읽는 코드는 어떤 입력에도 패닉하거나 멈추지 않고 오류를 돌려줘야 한다. 무작위로 변형한 입력을 계속 넣어 이것을 확인한다.
 
 #### 5.2.2 준비
 
@@ -868,7 +869,7 @@ cargo +nightly fuzz run message fuzz/artifacts/message/crash-<해시>
 ```
 4.3절의 PAD 결함은 이렇게 찾았다. 고친 뒤에는 그 입력을 단위 테스트 (`pad_keeps_only_its_length`)로 옮겨 stable 검사에서도 지키게 했다. fuzz가 찾은 입력을 보통 테스트로 옮기는 것이 fuzz 결과를 남기는 방법이다.
 
-60초는 도구가 동작하는지 보는 길이다. 이 책의 코드는 두 대상을 각각 1시간 실행해 새 결함이 없는 것을 확인했다. 시간을 늘린다고 결함이 없다는 증명이 되지는 않는다. fuzz가 보여 주는 것은 "이만큼 넣어 보았는데 찾지 못했다"까지다.
+60초는 도구가 동작하는지 보는 길이다. 이 책의 코드는 두 대상을 각각 1시간 실행해 (같은 기계에서 `message` 약 3억 4,500만 회, `parameter_list` 약 4억 6,700만 회) 새 결함이 없는 것을 확인했다. 시간을 늘린다고 결함이 없다는 증명이 되지는 않는다. fuzz가 보여 주는 것은 "이만큼 넣어 보았는데 찾지 못했다"까지다.
 
 #### 5.2.5 실패하면
 
@@ -894,7 +895,7 @@ cargo +nightly fuzz run message fuzz/artifacts/message/crash-<해시>
 | 길이가 4의 배수가 아닌 파라미터 | 그 ParameterList 전체를 버린다 | 다음 위치를 4의 배수로 올려서 계속 읽는다 | 오류 |
 | 보낼 때 페이로드가 4의 배수가 아님 | 페이로드를 만드는 단계에서 0으로 채운다 | DATA를 쓸 때 0을 덧붙이고 길이에 포함한다 | 오류 (`to_payload`가 미리 채운다) |
 
-세 가지를 짚어 둔다.
+세 가지를 적어 둔다.
 
 **규격의 문장과 구현이 다른 곳이 있다.** Fast DDS는 must-understand 비트 (0x4000)를 보는 코드가 없다. 모르는 PID는 비트와 상관없이 건너뛴다. INFO_DST의 guidPrefix가 전부 0일 때도 규격은 처음 값으로 되돌리라고 하지만 (3.5절) Fast DDS는 아무것도 바꾸지 않는다. 반대로 Cyclone은 규격이 무효라고 적지 않은 것 (길이가 4의 배수가 아닌 서브메시지)을 무효로 다룬다. 소스의 주석은 규격 9.4.1의 "32비트 경계" 문장을 근거로 든다. 상호운용 시험이 필요한 이유가 여기 있다. 규격을 따른 구현 둘이 같은 입력을 다르게 다룰 수 있고, 캡처의 정상 메시지만으로는 그 차이가 드러나지 않는다.
 
@@ -917,7 +918,7 @@ cargo +nightly fuzz run message fuzz/artifacts/message/crash-<해시>
    <details>
    <summary>해설</summary>
 
-   모르는 종류는 길이만큼 건너뛰고 계속 읽으므로 DATA는 처리된다. INFO_TS의 시각도 그대로 DATA에 적용된다. 길이 8인 HEARTBEAT는 다르다. 아는 종류인데 내용 (고정 필드 28바이트)을 읽을 수 없으므로 무효이고, 거기서부터 메시지의 나머지가 무효다. DATA는 처리되지 않는다. 그 앞의 INFO_TS는 유효하지만 적용할 서브메시지가 남지 않는다 (3.7절). "모르는 것"과 "아는데 틀린 것"을 다르게 다루는 이유는, 앞의 것은 새 판이나 다른 벤더의 정상적인 확장일 수 있고 뒤의 것은 메시지가 깨졌다는 신호이기 때문이다.
+   모르는 종류는 길이만큼 건너뛰고 계속 읽으므로 DATA는 처리된다. INFO_TS의 시각도 그대로 DATA에 적용된다. 길이 8인 HEARTBEAT는 다르다. 아는 종류인데 내용 (고정 필드 28바이트)을 읽을 수 없으므로 무효이고, 거기서부터 메시지의 나머지가 무효다. DATA는 처리되지 않는다. 그 앞의 INFO_TS는 유효하지만 적용할 서브메시지가 남지 않는다 (3.7절). "모르는 것"과 "아는데 틀린 것"을 다르게 다루는 이유는, 앞의 것은 새 판이나 다른 벤더의 정상적인 확장일 수 있고 뒤의 것은 메시지가 손상됐다는 표시이기 때문이다.
 
    </details>
 3. 리틀 엔디안 ACKNACK의 readerSNState가 `00 00 00 00 05 00 00 00 03 00 00 00 00 00 00 a0`이다. reader는 무엇을 받았고 무엇을 받지 못했다고 알리는가?

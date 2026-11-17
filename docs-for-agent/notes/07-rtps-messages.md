@@ -1,6 +1,6 @@
 # 저자 노트: RTPS 메시지 계층
 
-상태: 진행 중
+상태: 완료
 
 [roadmap](../roadmap.md) | chapter: 7 ([목차](../../book/README.md#목차)) | 본문: [book/07-rtps-messages/README.md](../../book/07-rtps-messages/README.md)
 
@@ -67,7 +67,8 @@
   - reliable-cyclone-pub 50 (120바이트): INFO_TS `09 01 08 00`, DATA `15 05 34 00` (길이 52), HEARTBEAT `07 01 1c 00` (first 12, last 12, count 2). 44 (68바이트): INFO_DST + ACKNACK `06 03 1c 00`, bitmapBase 1, numBits 1, 워드 `00 00 00 80`. reliable-fastdds-pub 32 (188바이트): INFO_DST (Cyclone의 prefix `011097e1a949f1828e72ca97`), INFO_TS (1793200778초, Wireshark 15:19:38.683235218 UTC), DATA `15 07 4c 00` (readerId 0x00000207, writerId 0x00000102, seq 2, PID_KEY_HASH 16바이트), 0x80 `80 01 38 00`. dispose-on-exit 268: DATA flags 0x0b, PID_STATUS_INFO `00 00 00 01`, serializedKey.
   - reliable-cyclone-pub 1 (Fast DDS SPDP): PID 순서 0x0015, 0x0016, 0x8000, 0x000f, 0x0050, 0x8007, 0x0032, 0x0031, 0x0031, 0x0002, 0x0058, 0x0062, 0x0059, sentinel. PID_DEFAULT_UNICAST_LOCATOR 둘 (kind 0x13과 UDPv4 172.28.0.11:7411).
   - 유효성 규칙을 글자대로 적용하면 Fast DDS의 ACKNACK 11개 (`0/0`)만 무효다. DATA, HEARTBEAT는 모두 유효하다.
-- fuzz (cargo-fuzz 0.13.2, nightly 1.102.0 2026-11-16, Apple M 계열): 첫 30초에 PAD 길이 결함 발견 -> 수정. 1시간 결과는 진행 기록에.
+- fuzz (cargo-fuzz 0.13.2, nightly 1.102.0 2026-11-16, Apple M2 Pro): 첫 30초에 PAD 길이 결함 발견 -> 수정. 수정 뒤 두 대상을 각각 1시간 (`-max_total_time=3600`) 실행해 종료 코드 0, 새 충돌 없음. `message` 345,167,601회 (cov 757), `parameter_list` 467,326,097회 (cov 145). 이 실행 뒤 `crates/`에서 바뀐 것은 `types.rs`의 `Ord` 파생과 `submessage.rs`의 문서 주석 한 곳, 테스트 코드뿐이다 (읽고 쓰는 코드는 같다).
+- 캡처의 DATA 플래그 (tshark): Fast DDS 0x07 198개는 모두 사용자 writer 0x00000102. Cyclone 0x0b 22개는 `DATA([_D])` 1, `DATA(p[UD])` 14, `DATA(w[UD])` 7. Fast DDS 0x03 22개는 `DATA(p[UD])` 20, `DATA(w[UD])` 2 (페이로드 없이 inlineQos만).
 
 - 두 벤더의 수신 코드 (Cyclone `f2aaccb4` `ddsi_receive.c`, `ddsi_plist.c`. Fast DDS v3.6.1 `MessageReceiver.cpp`, `ParameterList.hpp`): [research/vendor-rtps-messages.md](../research/vendor-rtps-messages.md). 본문 6절의 표는 여기서 옮겼다. 표의 근거 가운데 다음은 소스를 직접 다시 읽어 확인했다 (2026-11-17): Cyclone의 길이 4의 배수 검사와 그 주석 (3064-3090행), 모르는 id의 `default` 분기 (3223-), `validate_Data`의 D / K 검사와 `octetsToInlineQos % 4` (362-376), Fast DDS의 `dest_guid_prefix_` 비교 (459-547), `proc_Submsg_InfoDST`가 UNKNOWN prefix를 무시하는 것 (1297-1302), reader가 없으면 `proc_Submsg_Data`가 false (792-795), `ProtocolVersion_t`의 2.2 / 2.3 (`Types.hpp` 106-119), must-understand를 다루는 코드가 `ParameterList.cpp` / `.hpp`에 없는 것. 나머지 줄 번호는 조사 노트의 것이다.
 - 벤더 ID 목록: RTPS 2.5가 적은 `portals.omg.org/dds/dds-rtps-vendor-and-product-ids/`는 `www.dds-foundation.org/dds-rtps-vendor-and-product-ids/`로 넘어간다. `{0x01, 0x0F}` FastRTPS, FastDDS (eProsima), `{0x01, 0x10}` Eclipse Cyclone DDS (Eclipse Foundation) (조사 노트, 2026-11-17).
@@ -77,6 +78,7 @@
 - 두 벤더는 INFO_REPLY를 해석하지 않고 지나간다 (조사 노트 b). INFO_REPLY를 보내는 다른 벤더 (RTI 등)와 통신할 때 응답 로케이터가 필요한지는 그 벤더의 캡처가 생기면 본다.
 - mdds는 4의 배수가 아닌 길이의 서브메시지를 그대로 읽는다 (Cyclone은 메시지를 버리고 Fast DDS는 4로 올린다). 더 엄격하게 할지는 chapter12의 상호운용 점검에서 정한다.
 - Ubuntu에서 Lab 7-4 (cargo-fuzz)를 실행해 보지 않았다.
+- Lab 7-1 준비의 "상세 창에서 `Real-Time Publish-Subscribe Wire Protocol`을 고르면 바이트 창에서 그 바이트가 강조된다"는 Wireshark GUI를 열어 확인하지 않았다 (바이트는 tshark의 `udp.payload`로 확인했다).
 - chapter6 본문은 "엔디안"과 "엔디언"을 섞어 쓴다 (12회, 11회). 이 chapter와 코드 주석은 "엔디안"이다. 하나로 통일할 때 chapter6과 용어 정리를 함께 고친다.
 - `Message::encode`가 서브메시지마다 `Vec`을 하나 할당한다. chapter15의 성능 측정에서 다시 본다 ([노트 15](15-fragmentation-perf.md)).
 
@@ -91,3 +93,4 @@
 - 2026-11-17: fuzz가 PAD 길이 결함을 찾음. `encode`가 바이트를 더하지 않게 고침 -> [결정](#결정)
 - 2026-11-17: 두 벤더의 수신 코드 확인 (must-understand, 길이 4의 배수, INFO_DST에서 규격과 다른 곳) -> [research/vendor-rtps-messages.md](../research/vendor-rtps-messages.md)
 - 2026-11-17: 스냅샷 `book/07-rtps-messages/code`, 본문 초안 -> [본문](../../book/07-rtps-messages/README.md)
+- 2026-11-17: fuzz 두 대상 각 1시간, 새 충돌 없음. 완료 기준을 모두 채움 -> [확인한 것](#확인한-것-원문-2026-11-17)

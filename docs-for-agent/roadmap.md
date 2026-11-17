@@ -22,7 +22,7 @@
 | 4 | 같은 규격, 다른 구현 (구현 없음, 관찰) | [04-vendor-differences](notes/04-vendor-differences.md) | 완료 |
 | 5 | DCPS 개념 모델 | [05-dcps-concepts](notes/05-dcps-concepts.md) | 완료 |
 | 6 | CDR 직렬화 (XCDR1) | [06-cdr](notes/06-cdr.md) | 완료 |
-| 7 | RTPS 메시지 계층 | [07-rtps-messages](notes/07-rtps-messages.md) | 진행 중 |
+| 7 | RTPS 메시지 계층 | [07-rtps-messages](notes/07-rtps-messages.md) | 완료 |
 | 8 | Best-effort 전송 + UDP | [08-best-effort-udp](notes/08-best-effort-udp.md) | 대기 |
 | 9 | SPDP (참가자 디스커버리) | [09-spdp](notes/09-spdp.md) | 대기 |
 | 10 | Reliable 프로토콜 | [10-reliable](notes/10-reliable.md) | 대기 |
