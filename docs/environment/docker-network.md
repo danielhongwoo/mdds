@@ -2,7 +2,7 @@
 
 [roadmap](../../docs-for-agent/roadmap.md) | 사용법: [docker/README.md](../../docker/README.md) | 이미지 빌드: [vendor-build.md](vendor-build.md)
 
-Cyclone DDS와 Fast DDS를 컨테이너로 띄우고 서로 통신시키는 환경의 설계와 원리를 정리한다. chapter1에서 만들었고, 이후 캡처를 더 만들 때 (chapter7, chapter13), mdds를 세 번째 참가자로 붙여 상호운용을 시험할 때 (chapter9, chapter11, chapter14 이후) 계속 쓴다. 명령어 위주의 사용법은 `docker/README.md`에 있다.
+Cyclone DDS와 Fast DDS를 컨테이너로 띄우고 서로 통신시키는 환경의 설계와 원리를 정리한다. chapter1에서 만들었고, 이후 캡처를 더 만들 때 (chapter7, chapter13), mdds 컨테이너끼리 통신시킬 때 (chapter8), mdds를 세 번째 참가자로 붙여 상호운용을 시험할 때 (chapter9, chapter11, chapter14 이후) 계속 쓴다. 명령어 위주의 사용법은 `docker/README.md`에 있다.
 
 ## 실행 호스트: Mac (Docker Desktop)
 
@@ -65,7 +65,8 @@ Mac 대신 Linux 머신의 Docker Engine을 써도 Dockerfile과 compose는 그�
 | `cyclone` | 172.28.0.10 | 유니캐스트 포트는 임의 (아래 참고) |
 | `fastdds` | 172.28.0.11 | 유니캐스트 7410 / 7411 |
 | 벤더 컨테이너 추가분 | 172.28.0.12 - .19 | 예: ROS 2 이미지 (chapter12) |
-| mdds 컨테이너 | 172.28.0.20 부터 | chapter9에서 처음 붙인다 (예정) |
+| mdds 컨테이너 `mdds1`, `mdds2`, `mdds3` | 172.28.0.20, .21, .22 | 이미지 `mdds/tools`. chapter8부터. compose profile `mdds`라 이름을 적어 띄운다 |
+| mdds 컨테이너 추가분 | 172.28.0.23 부터 | |
 | 멀티캐스트 | 239.255.0.1:7400 | SPDP (도메인 0). bridge 안에서만 |
 
 캡처를 읽을 때 주소만 보고 어느 구현인지 알 수 있게 고정한다. 컨테이너를 다시 만들어도 주소가 같아서 캡처끼리 비교하기 쉽다.

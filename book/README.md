@@ -141,7 +141,7 @@ chapter마다 다루는 소제목과, 뒤 chapter로 미루는 것을 적는다.
 - 1 왜 필요한가: 메시지를 보내는 규칙 (행동 모듈), best-effort의 쓰임새와 대가, 그래도 지키는 순서
 - 2 캡처에서 보기: Lab 8-1 best-effort의 사용자 DATA (HEARTBEAT / ACKNACK 없음, readerId, INFO_DST, 받는 포트)
 - 3 규격 읽기: 상호운용을 위한 행동 요구사항 (RTPS 8.4.2), HistoryCache와 CacheChange, StatelessWriter와 ReaderLocator, best-effort reader (Stateless와 Stateful을 섞기), UDP 위의 RTPS (포트 공식, participantId, 멀티캐스트 포트 함께 쓰기)
-- 4 구현: I/O-free core (`mdds-rtps`)와 UDP 드라이버 (`mdds`) 나누기, Lab 8-2 프로토콜 코어, Lab 8-3 UDP 드라이버와 두 프로세스 (유니캐스트, 멀티캐스트)
+- 4 구현: I/O-free core (`mdds-rtps`)와 UDP 드라이버 (`mdds`) 나누기, Lab 8-2 프로토콜 코어, Lab 8-3 UDP 드라이버와 mdds 컨테이너 사이의 전송 (유니캐스트, 멀티캐스트)
 - 5 벤더와 맞춰 보기: Lab 8-4 캡처의 best-effort DATA를 reader에 넣기 (중복과 재정렬)
 - 6 두 벤더는 어떻게 하는가: best-effort writer / reader, 포트와 participantId, 소켓 옵션, SIGKILL 뒤의 IGMP leave
 - 7 스스로 확인하기

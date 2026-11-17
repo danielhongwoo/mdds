@@ -108,11 +108,11 @@ Stateless 참조 구현의 writer는 상대 reader를 하나하나 알지 못한
 
 best-effort StatelessWriter의 동작은 로케이터마다 상태 둘 (idle, pushing)과 전이 다섯 개다 (Sec. 8.4.8.1 Table 8.63). 핵심은 T4다. 로케이터에 보내지 않은 change가 있는 동안 되풀이한다.
 1. 보내지 않은 change 가운데 가장 작은 번호를 고른다 (`next_unsent_change`).
-2. 그 번호가 highestSentChangeSN + 1보다 크면 사이의 번호들은 HistoryCache에서 이미 지워진 것이다. 그 범위를 GAP으로 알린다.
+2. 그 번호가 highestSentChangeSN + 1보다 크면 사이의 번호들은 HistoryCache에서 이미 지워진 것이다. 참조 구현은 그 범위를 GAP으로 알린다.
 3. change를 DATA로 보낸다. readerId는 ENTITYID_UNKNOWN이다. 이 writer는 로케이터 뒤에 누가 있는지 모르기 때문이다. 멀티캐스트로 보낼 때는 이렇게 해야 하고, 유니캐스트에서도 한 참가자의 reader 여럿에게 메시지 하나로 닿는다 (Sec. 8.4.15.5).
 4. highestSentChangeSN을 그 번호로 바꾼다.
 
-보냈다는 것은 보내려고 시도했다는 뜻일 뿐 받았다는 뜻이 아니다 (T3의 설명). 그 밖의 연산은 로케이터 더하기와 빼기 (T1, T5. 디스커버리가 부른다), 그리고 모든 로케이터의 highestSentChangeSN을 0으로 되돌리는 `unsent_changes_reset`이다 (Sec. 8.4.7.2.5). 이것을 주기적으로 부르면 HistoryCache의 change를 계속 다시 보낸다. chapter9의 SPDP 공지가 이 방식이다.
+보냈다는 것은 보내려고 시도했다는 뜻일 뿐 받았다는 뜻이 아니다 (T3의 설명). 이 동작은 참조 구현이지 모든 구현이 따라야 하는 요구가 아니다 (Sec. 8.4.1). 3.1절의 요구사항 (Sec. 8.4.2.2)에서 GAP이 나오는 곳은 ACKNACK에 답하는 reliable writer와 writer group 정보를 보내는 writer이고, HistoryCache에서 지운 번호를 GAP으로 알리라는 요구는 없다. 그래서 2의 GAP을 보내지 않는 best-effort writer도 규격을 지킨다. 그 밖의 연산은 로케이터 더하기와 빼기 (T1, T5. 디스커버리가 부른다), 그리고 모든 로케이터의 highestSentChangeSN을 0으로 되돌리는 `unsent_changes_reset`이다 (Sec. 8.4.7.2.5). 이것을 주기적으로 부르면 HistoryCache의 change를 계속 다시 보낸다. chapter9의 SPDP 공지가 이 방식이다.
 
 규격에는 작은 빈틈이 하나 있다. ReaderLocator의 처음 highestSentChangeSN을 SEQUENCE_NUMBER_INVALID라고 적었지만 (Sec. 8.4.7.3.2) 이 상수의 값은 규격 어디에도 없다. mdds는 `unsent_changes_reset`과 같은 0을 쓴다. 번호는 1부터이므로 0은 "아무것도 보내지 않았다"는 뜻이 된다.
 
@@ -289,7 +289,7 @@ flowchart LR
        Ok(out)
    }
    ```
-   change 하나에 메시지 하나다. 메시지 헤더의 vendorId는 `MDDS_VENDOR_ID`다. 벤더 ID는 OMG가 배정하는 값이고 (RTPS 2.5 Sec. 8.3.3.1.3) mdds는 배정받은 것이 없으므로 VENDORID_UNKNOWN (0x0000)을 쓴다. 규격은 상호운용을 하려면 배정받은 ID를 쓰라고 하므로 (Sec. 9.4.4) 이것은 학습용 구현의 한계다. DATA는 `Alive`이면 D 플래그 (값), 그 밖이면 K 플래그 (key)로 싣고, GAP의 `gapList`는 bitmapBase가 다음 번호이고 비어 있다 (chapter7: GAP의 대상은 gapStart부터 bitmapBase - 1까지).
+   change 하나에 메시지 하나다. 메시지 헤더의 vendorId는 `MDDS_VENDOR_ID` (`02 48`)다. 벤더 ID는 OMG가 배정하는 값인데 (RTPS 2.5 Sec. 8.3.3.1.3), 02 48은 배정받은 것이 아니라 이 책이 고른 값이다. 지금 배정된 어느 값과도 겹치지 않는다. 다른 벤더의 값을 빌려 쓰지 않는 것은 받는 쪽 구현이 상대의 vendorId를 보고 동작을 바꾸기 때문이다 (예: 벤더 전용 PID를 어느 벤더의 표로 해석할지). DATA는 `Alive`이면 D 플래그 (값), 그 밖이면 K 플래그 (key)로 싣고, GAP의 `gapList`는 bitmapBase가 다음 번호이고 비어 있다 (chapter7: GAP의 대상은 gapStart부터 bitmapBase - 1까지).
 
    | 테스트 | 확인하는 것 |
    |---|---|
@@ -371,7 +371,7 @@ flowchart LR
 
 #### 4.3.1 목표
 
-`mdds` crate에 UDP 드라이버를 쓰고, 상대 로케이터를 직접 적은 mdds 프로세스끼리 샘플을 주고받는다. 유니캐스트 한 번, 멀티캐스트 한 번이다. 두 번째 참가자가 participantId 1을 갖는 것과, 두 구독자가 같은 멀티캐스트 포트를 함께 쓰는 것을 본다.
+`mdds` crate에 UDP 드라이버를 쓰고, 상대 로케이터를 직접 적은 mdds 프로세스끼리 컨테이너 사이에서 샘플을 주고받는다. 유니캐스트 한 번, 멀티캐스트 한 번이다. 같은 컨테이너의 두 번째 참가자가 participantId 1을 갖는 것과, 두 구독자가 같은 멀티캐스트 포트를 함께 쓰는 것을 본다.
 
 #### 4.3.2 준비
 
@@ -382,7 +382,14 @@ mdds-cdr = { path = "../mdds-cdr" }
 mdds-rtps = { path = "../mdds-rtps" }
 socket2 = { version = "0.6", features = ["all"] }
 ```
-lab은 Docker를 쓰지 않고 저장소가 있는 컴퓨터에서 바로 한다. 벤더 컨테이너도 쓰지 않는다. 참가자의 주소 (`UdpConfig::interface`)는 기본으로 `127.0.0.1`이라 멀티캐스트도 루프백 인터페이스 안에서만 오간다. macOS의 루프백 인터페이스 `lo0`에는 MULTICAST 플래그가 있다 (`ifconfig lo0`). Linux의 `lo`에는 이 플래그가 없으므로 (Linux v6.12 `drivers/net/loopback.c`가 `IFF_LOOPBACK`만 둔다) Ubuntu에서는 멀티캐스트 절차가 다르게 될 수 있다. 저자는 Ubuntu에서 이 lab을 확인하지 않았다.
+mdds 프로세스는 chapter1의 벤더 컨테이너와 같은 bridge `dds-net`에 붙은 mdds 컨테이너 셋에서 실행한다: `mdds1` (172.28.0.20), `mdds2` (172.28.0.21), `mdds3` (172.28.0.22). 벤더 컨테이너처럼 대기만 하고, 명령은 `docker compose exec`로 실행한다 ([docker/README.md](../../docker/README.md#4-mdds-컨테이너-chapter8부터)). 이 컴퓨터에서 바로 실행하지 않는 이유는 둘이다. DDS 트래픽이 컨테이너 사이의 bridge 안에만 머물고 (chapter1), macOS와 Ubuntu에서 같은 결과가 나온다. 컨테이너 안에서 tcpdump로 캡처할 수도 있다.
+
+컨테이너의 이미지 `mdds/tools`는 chapter2의 `mcast-check`를 담은 그 이미지이고, 이 chapter부터 예제 `shapes`도 함께 빌드해 담는다. 독자의 코드로 빌드하려면 `docker/`에서 빌드 인자로 작업 디렉터리를 준다. 코드를 고칠 때마다 다시 빌드하고 컨테이너를 다시 만든다.
+```bash
+docker compose build --build-arg WORKSPACE=my-code tools
+docker compose up -d --force-recreate mdds1 mdds2 mdds3
+```
+`my-code`에는 `tools/`가 없으므로 이렇게 빌드한 이미지에는 `mcast-check`가 빠진다. chapter2의 도구가 다시 필요하면 빌드 인자 없이 빌드한다 (저장소의 `crates/`와 `tools/`로 빌드한다).
 
 #### 4.3.3 절차
 
@@ -424,7 +431,7 @@ lab은 Docker를 쓰지 않고 저장소가 있는 컴퓨터에서 바로 한다
    | `exhausted_participant_ids_are_an_error` | 상한까지 모두 쓰이면 `AddrInUse` |
    | `unicast_message_arrives` | 한 참가자가 보낸 데이터그램이 다른 참가자의 유니캐스트 로케이터에 도착한다 |
 
-   테스트는 도메인 201 ~ 204를 쓴다. 같은 호스트에서 lab의 프로세스 (도메인 0)나 다른 테스트와 포트가 겹치지 않게 하기 위해서다.
+   테스트는 이 컴퓨터에서 `cargo test`로 실행하고 도메인 201 ~ 204를 쓴다. 같은 컴퓨터에서 실행 중인 다른 DDS 프로그램 (도메인 0)이나 다른 테스트와 포트가 겹치지 않게 하기 위해서다.
 2. `crates/mdds/src/participant.rs`에 `Participant`를 쓴다. 디스커버리 대신 응용이 로케이터를 넣는 최소 API다. 엔티티는 번호 (`WriterHandle`, `ReaderHandle`)로 가리킨다.
    - guidPrefix는 vendorId 2바이트 (규격은 앞 2바이트가 vendorId여야 한다고 정한다. Sec. 9.3.1.5), 인터페이스 IPv4 주소 4바이트, 프로세스 ID 4바이트, participantId 2바이트다. 나머지 10바이트를 만드는 방법은 도메인 안에서 겹치지만 않으면 구현이 정한다.
    - 사용자 writer의 entityId는 `00 00 01 02`, reader는 `00 00 01 07`이다. 마지막 바이트는 key가 있는 사용자 writer / reader의 종류다 (Sec. 9.3.1.2 표 9.1. ShapeType에는 key가 있다).
@@ -435,67 +442,81 @@ lab은 Docker를 쓰지 않고 저장소가 있는 컴퓨터에서 바로 한다
    |---|---|
    | `guid_prefix_layout` | guidPrefix의 바이트 배치 |
    | `written_sample_is_taken_by_a_reader_in_another_participant` | 참가자 둘을 만들어 `u32` 값 1, 2, 3을 보내면 같은 순서로 받는다 |
-3. `crates/mdds/examples/shapes.rs`에 예제를 쓴다. `ShapeType`은 chapter6의 `tests/shape_type.rs`와 같은 손 구현을 예제 안에 둔다. `sub`는 reader를 만들어 받은 샘플과 마지막에 `ReaderStats`를 출력하고, `pub`는 `--peer IP:PORT` (여러 번 쓸 수 있다)나 `--multicast` (사용자 멀티캐스트 로케이터)를 writer의 로케이터로 더한 뒤 샘플을 100ms마다 보낸다. 옵션은 `cargo run -p mdds --example shapes -- --help`로 본다.
-4. 유니캐스트. 터미널 둘을 열고 둘 다 `my-code/`에서 실행한다. 구독자를 먼저 시작한다.
+3. `crates/mdds/examples/shapes.rs`에 예제를 쓴다. `ShapeType`은 chapter6의 `tests/shape_type.rs`와 같은 손 구현을 예제 안에 둔다. `sub`는 reader를 만들어 받은 샘플과 마지막에 `ReaderStats`를 출력하고, `pub`는 `--peer IP:PORT` (여러 번 쓸 수 있다)나 `--multicast` (사용자 멀티캐스트 로케이터)를 writer의 로케이터로 더한 뒤 샘플을 100ms마다 보낸다. `--interface`에는 그 참가자의 주소를 준다. 로케이터에 싣는 주소이고, 멀티캐스트를 보내고 가입하는 인터페이스다. 기본값은 `127.0.0.1`이다. 옵션은 `cargo run -p mdds --example shapes -- --help`로 본다.
+4. 유니캐스트. 터미널 둘을 열고 둘 다 `docker/`에서 실행한다. 구독자를 먼저 시작한다. 발행자의 `--peer`는 mdds1의 주소와 사용자 유니캐스트 포트다.
    ```bash
    # 터미널 1
-   cargo run -p mdds --example shapes -- sub --seconds 10
+   docker compose exec mdds1 shapes sub --interface 172.28.0.20 --seconds 10
    # 터미널 2 (터미널 1의 participantId 줄이 보인 뒤)
-   cargo run -p mdds --example shapes -- pub --peer 127.0.0.1:7411 --count 3
+   docker compose exec mdds2 shapes pub --interface 172.28.0.21 --peer 172.28.0.20:7411 --count 3
    ```
-5. 멀티캐스트. 터미널 셋에서 구독자 둘을 먼저 시작하고 발행자를 `--multicast`로 실행한다.
+5. 멀티캐스트. 터미널 넷을 쓴다. mdds1에 구독자 둘, mdds3에 구독자 하나를 먼저 시작하고, 구독자가 실행 중인 동안 mdds1의 그룹 가입을 본 뒤, mdds2에서 `--multicast`로 발행한다.
    ```bash
    # 터미널 1, 2
-   cargo run -p mdds --example shapes -- sub --seconds 10
+   docker compose exec mdds1 shapes sub --interface 172.28.0.20 --seconds 10
    # 터미널 3
-   cargo run -p mdds --example shapes -- pub --multicast --count 3
+   docker compose exec mdds3 shapes sub --interface 172.28.0.22 --seconds 10
+   # 터미널 4
+   docker compose exec mdds1 ip maddr show eth0
+   docker compose exec mdds2 shapes pub --interface 172.28.0.21 --multicast --count 3
+   ```
+6. (선택) 4단계를 캡처한다. 구독자를 시작하기 전에 mdds1에서 tcpdump를 실행하고, 끝난 뒤 멈춘다. 파일은 프로젝트의 `captures/mdds-mdds/my-unicast.pcap`에 생긴다 (`my-` 파일은 커밋되지 않는다). 참고 캡처 [`unicast.pcap`](../../captures/mdds-mdds/README.md#unicast)과 비교한다.
+   ```bash
+   docker compose exec -d mdds1 tcpdump -i eth0 -U -Z root -w /captures/mdds-mdds/my-unicast.pcap "udp or igmp"
+   # 4단계를 실행한 뒤
+   docker compose exec mdds1 pkill -TERM -x tcpdump
    ```
 
 #### 4.3.4 기대 결과
 
 `cargo test -p mdds`의 테스트 다섯 개가 통과한다.
 
-4단계에서 구독자는 participantId 0을 갖고 7411에서 받는다. 발행자는 두 번째 참가자이므로 participantId 1, 유니캐스트 7413이다. 아래는 저자의 Mac에서 나온 출력이다. guidPrefix의 가운데 4바이트는 프로세스 ID라 실행마다 다르다.
+4단계에서 구독자와 발행자는 서로 다른 컨테이너 (네트워크 스택이 따로다)에 있으므로 둘 다 participantId 0이고 7411을 쓴다. 아래는 저자가 실행한 출력이다. guidPrefix는 02 48 (vendorId), 컨테이너의 IPv4 주소, 컨테이너 안의 프로세스 ID, participantId 순서라 프로세스 ID 자리는 실행마다 다르다.
 ```
-participantId 0, guidPrefix 00007f00000100008f260000, unicast 127.0.0.1:7411, multicast 239.255.0.1:7401
-reader 00007f00000100008f260000:00000107
-seq 1 from 00007f00000100008f390001:00000102: BLUE 0 0 [20]
-seq 2 from 00007f00000100008f390001:00000102: BLUE 10 5 [20]
-seq 3 from 00007f00000100008f390001:00000102: BLUE 20 10 [20]
+participantId 0, guidPrefix 0248ac1c0014000000150000, unicast 172.28.0.20:7411, multicast 239.255.0.1:7401
+reader 0248ac1c0014000000150000:00000107
+seq 1 from 0248ac1c00150000000e0000:00000102: BLUE 0 0 [20]
+seq 2 from 0248ac1c00150000000e0000:00000102: BLUE 10 5 [20]
+seq 3 from 0248ac1c00150000000e0000:00000102: BLUE 20 10 [20]
 accepted 3, lost 0, old 0, not for this reader 0, ignored 0, malformed 0
 ```
 ```
-participantId 1, guidPrefix 00007f00000100008f390001, unicast 127.0.0.1:7413, multicast 239.255.0.1:7401
-writer 00007f00000100008f390001:00000102
+participantId 0, guidPrefix 0248ac1c00150000000e0000, unicast 172.28.0.21:7411, multicast 239.255.0.1:7401
+writer 0248ac1c00150000000e0000:00000102
 write seq 1: BLUE 0 0 [20]
 write seq 2: BLUE 10 5 [20]
 write seq 3: BLUE 20 10 [20]
 ```
-5단계에서 두 구독자는 participantId 0 (7411)과 1 (7413)이고, 발행자는 2 (7415)다. 두 구독자가 같은 멀티캐스트 로케이터 `239.255.0.1:7401`을 갖고, 발행자가 보낸 메시지 하나씩을 둘 다 받는다. 둘째 구독자의 출력은 다음과 같다 (첫째도 participantId와 guidPrefix만 다르다).
+5단계에서 mdds1의 두 구독자는 participantId 0 (7411)과 1 (7413)이다. 같은 컨테이너에서 둘째가 7411의 bind에 실패하고 7413으로 넘어간 것이다. 두 구독자 모두 같은 멀티캐스트 로케이터 `239.255.0.1:7401`을 갖는다. `ip maddr`는 mdds1의 eth0에서 그룹 239.255.0.1에 가입한 소켓이 둘이라고 보여 준다.
 ```
-participantId 1, guidPrefix 00007f000001000082300001, unicast 127.0.0.1:7413, multicast 239.255.0.1:7401
-reader 00007f000001000082300001:00000107
-seq 1 from 00007f000001000082320002:00000102: BLUE 0 0 [20]
-seq 2 from 00007f000001000082320002:00000102: BLUE 10 5 [20]
-seq 3 from 00007f000001000082320002:00000102: BLUE 20 10 [20]
+	inet  239.255.0.1 users 2
+```
+발행자가 보낸 메시지 하나씩을 mdds1의 두 구독자와 mdds3의 구독자가 모두 받는다. mdds1의 둘째 구독자의 출력은 다음과 같다 (나머지 둘도 participantId, 유니캐스트 로케이터, guidPrefix만 다르다).
+```
+participantId 1, guidPrefix 0248ac1c0014000000230001, unicast 172.28.0.20:7413, multicast 239.255.0.1:7401
+reader 0248ac1c0014000000230001:00000107
+seq 1 from 0248ac1c0015000000150000:00000102: BLUE 0 0 [20]
+seq 2 from 0248ac1c0015000000150000:00000102: BLUE 10 5 [20]
+seq 3 from 0248ac1c0015000000150000:00000102: BLUE 20 10 [20]
 accepted 3, lost 0, old 0, not for this reader 0, ignored 0, malformed 0
 ```
+6단계의 캡처에는 172.28.0.21의 7411에서 172.28.0.20의 7411로 가는 `DATA` 세 개와 IGMP가 있다. 구독자는 아무것도 보내지 않는다. 참고 캡처의 흐름은 [captures/mdds-mdds/README.md](../../captures/mdds-mdds/README.md)에 있다.
 
 #### 4.3.5 확인 질문
 
-- 4단계에서 발행자를 먼저 시작하면 구독자는 어느 포트에서 받게 되고, 발행자의 `--peer`는 무엇으로 바꾸어야 하는가?
-- 5단계에서 구독자 둘이 모두 7401을 열 수 있었던 것은 무엇 때문인가? 유니캐스트 포트에도 같은 옵션을 걸면 4단계의 participantId는 어떻게 되는가?
+- 4단계의 발행자를 mdds2가 아니라 mdds1에서 실행하면 발행자의 participantId와 유니캐스트 포트는 무엇이 되는가? `--peer`는 바꾸어야 하는가?
+- 5단계에서 mdds1의 구독자 둘이 모두 7401을 열 수 있었던 것은 무엇 때문인가? 유니캐스트 포트에도 같은 옵션을 걸면 둘째 구독자의 participantId는 어떻게 되는가?
 
 #### 4.3.6 실패하면
 
-- `error: cannot open sockets: ... Address already in use`가 participantId를 찾을 때가 아니라 멀티캐스트 포트에서 나면, 같은 포트를 재사용 옵션 없이 연 프로그램이 있다. 벤더 DDS를 같은 호스트에서 실행 중이면 끝낸다.
-- 멀티캐스트에서 구독자가 아무것도 받지 못하면 운영체제가 루프백 인터페이스에서 멀티캐스트를 받지 않는 것일 수 있다. `--interface`에 실제 네트워크 인터페이스의 주소를 주어 다시 해 본다. 이때는 TTL 1의 멀티캐스트가 그 네트워크로 나간다.
-- 발행자를 구독자보다 먼저 실행하면 발행자가 participantId 0 (7411)을 가져간다. 구독자의 첫 줄에서 유니캐스트 포트를 보고 `--peer`를 맞춘다.
+- 출력의 guidPrefix가 `0248`로 시작하지 않거나 고친 코드가 반영되지 않으면, 이미지를 다시 빌드하지 않았거나 컨테이너를 다시 만들지 않은 것이다. 4.3.2의 두 명령을 다시 실행한다.
+- `--interface`를 빠뜨리면 기본값 `127.0.0.1`이 쓰인다. 유니캐스트 로케이터가 `127.0.0.1:7411`로 출력되고, 그룹 가입도 컨테이너 안의 루프백 인터페이스에서 하므로 다른 컨테이너가 보낸 멀티캐스트를 받지 못한다 (`accepted 0`).
+- `service "mdds1" is not running`이면 4.3.2의 `docker compose up -d ... mdds1 mdds2 mdds3`을 실행하지 않은 것이다. 세 서비스에는 compose profile이 있어서 `docker compose up -d`만으로는 시작되지 않는다.
 
 ### 4.4 설계 메모
 
 - **왜 reader가 writer를 기억하는가.** StatelessReader는 기억하지 않는 대신 DDS의 순서 요구를 지킬 수 없다 (3.4절). 기억하는 양은 writer당 번호 하나다. 대가는 사라진 writer의 기록이 남는 것이다. `forget_writer`를 부를 근거 (lease 만료, 매칭 해제)는 chapter9와 chapter11에서 생긴다.
-- **왜 GAP을 보내는가.** 규격의 best-effort StatelessWriter (T4)가 보낸다. 두 벤더의 best-effort writer는 보내지 않는다 (6절). best-effort reader는 GAP을 무시해도 되므로 (StatelessReader에는 GAP 전이가 없다) 어느 쪽이든 상호운용에는 문제가 없다. mdds에서 GAP이 나가는 경우는 HistoryCache가 비어 있지 않을 때 로케이터를 늦게 더한 경우뿐이다.
+- **왜 GAP을 보내는가.** mdds는 이 부분에서 참조 구현 (best-effort StatelessWriter의 T4)을 그대로 따른다. 상호운용 요구사항은 best-effort writer에게 GAP을 요구하지 않으므로 (3.3절), 두 벤더처럼 보내지 않아도 규격을 지킨다 (6절). best-effort reader는 GAP을 무시해도 되므로 (StatelessReader에는 GAP 전이가 없다) 어느 쪽이든 상호운용에는 문제가 없다. mdds에서 GAP이 나가는 경우는 HistoryCache가 비어 있지 않을 때 로케이터를 늦게 더한 경우뿐이다.
 - **왜 메시지 하나에 DATA 하나인가.** 메시지 하나에 서브메시지를 여러 개 모으면 헤더와 전송 횟수가 준다 (Sec. 8.4.15.3). 대신 메시지 크기와 지연을 따져야 하고, 그것은 성능을 다루는 chapter15의 몫이다. INFO_TS (source timestamp)도 아직 붙이지 않는다.
 - **왜 participantId를 bind 실패로 찾는가.** 같은 호스트의 다른 참가자가 어떤 번호를 쓰는지 알 다른 방법이 없다. 포트 자체가 운영체제가 관리하는 공유 자원이라, bind의 성공과 실패가 곧 "그 번호가 비었는가"다. 벤더도 비슷하게 하지만 실패했을 때 무엇을 바꾸는지가 다르다 (6절).
 
@@ -523,7 +544,7 @@ reader의 guidPrefix는 캡처에서 구독자가 보낸 첫 메시지의 헤더
 
 #### 5.1.3 절차
 
-1. 테스트 넷을 쓴다.
+1. 테스트 다섯을 쓴다. 마지막 하나는 벤더가 아니라 Lab 8-3의 참고 캡처 (`captures/mdds-mdds/`)를 쓴다. 그 디렉터리를 읽는 `read_mdds_capture`를 `tests/common/mod.rs`에 더한다.
 
    | 테스트 | 넣는 것 | 단언 |
    |---|---|---|
@@ -531,6 +552,7 @@ reader의 guidPrefix는 캡처에서 구독자가 보낸 첫 메시지의 헤더
    | `duplicated_and_reordered_datagrams_are_dropped` | 같은 98개를 둘씩 짝지어 순서를 바꾸고 (4, 3, 6, 5, ...) 각각 두 번씩, 196개 | `Accepted { lost: 0 }` 1 (첫 4), `Accepted { lost: 1 }` 48, `Old` 147. HistoryCache의 번호는 4, 6, ..., 100 |
    | `fastdds_user_data_is_addressed_to_one_reader` | best-effort-fastdds-pub에서 Cyclone의 52099로 온 것 가운데 Fast DDS 사용자 writer의 DATA가 든 데이터그램 99개 | Cyclone의 guidPrefix와 entityId `0x00000207`인 reader는 99개 모두 받는다. entityId `0x00000107`이면 99개 모두 `NotForThisReader`. guidPrefix가 다르면 (INFO_DST) 99개 모두 `NotForThisReader` |
    | `discovery_data_on_the_same_port_is_addressed_to_builtin_readers` | 52099로 온 데이터그램 전부 (121개) | DATA 111개 가운데 사용자 DATA 99개만 받고, 디스커버리 DATA 12개는 `NotForThisReader` |
+   | `mdds_to_mdds_captures_decode_and_are_received` | `unicast.pcap`, `multicast.pcap`의 RTPS 메시지 각 10개 | vendorId와 guidPrefix 앞 2바이트가 02 48, `Message::decode` 뒤 다시 쓰면 같은 바이트, 10개 모두 받고 번호는 1 ~ 10 |
 2. 실행한다.
    ```bash
    cargo test -p mdds-rtps --test best_effort
@@ -538,7 +560,7 @@ reader의 guidPrefix는 캡처에서 구독자가 보낸 첫 메시지의 헤더
 
 #### 5.1.4 기대 결과
 
-네 테스트가 모두 통과한다. Cyclone과 Fast DDS가 보낸 best-effort DATA를 mdds reader가 그대로 받는다. 받는 데 필요한 것은 chapter7의 메시지 해석, Receiver, 그리고 3.4절의 판정뿐이다.
+다섯 테스트가 모두 통과한다. Cyclone과 Fast DDS가 보낸 best-effort DATA를 mdds reader가 그대로 받는다. 받는 데 필요한 것은 chapter7의 메시지 해석, Receiver, 그리고 3.4절의 판정뿐이다.
 
 둘째 테스트는 UDP에서 생길 수 있는 중복과 재정렬을 흉내 낸 것이다. 짝의 둘째 (3, 5, ...)는 더 큰 번호를 받은 뒤에 왔으므로 버리고, 같은 데이터그램의 두 번째도 버린다. 응용이 받는 번호는 늘 커지기만 한다. 대신 버린 3, 5, ...는 잃은 것으로 세어진다 (`lost: 1`). best-effort reader가 할 수 있는 것은 여기까지다. 다시 달라고 할 방법은 reliable (chapter10)에만 있다.
 
@@ -554,7 +576,7 @@ mdds와 벤더가 실시간으로 샘플을 주고받는 것은 디스커버리 
 
 | 항목 | Cyclone DDS | Fast DDS | mdds |
 |---|---|---|---|
-| best-effort writer의 HEARTBEAT / GAP | 보내지 않는다. HEARTBEAT 타이머를 reliable writer에만 만든다 (`ddsi_endpoint.c`) | 보내지 않는다. best-effort writer는 StatelessWriter이고, 이 클래스에는 HEARTBEAT와 GAP을 만드는 코드가 없다 | HEARTBEAT는 보내지 않는다. 지운 번호는 GAP으로 알린다 (규격 T4) |
+| best-effort writer의 HEARTBEAT / GAP | 보내지 않는다. HEARTBEAT 타이머를 reliable writer에만 만든다 (`ddsi_endpoint.c`) | 보내지 않는다. best-effort writer는 StatelessWriter이고, 이 클래스에는 HEARTBEAT와 GAP을 만드는 코드가 없다 | HEARTBEAT는 보내지 않는다. 지운 번호는 참조 구현 (T4)대로 GAP으로 알린다 |
 | best-effort reader의 순서 검사 | proxy writer마다 다음 번호를 기억하고 그보다 작은 번호는 "too old"로 버린다. 더 큰 번호는 건너뛰어 받는다 (`ddsi_radmin.c` `ddsi_reorder_rsample`) | writer마다 마지막으로 응용에 알린 번호를 기억하고 그 이하는 무시한다 (`StatelessReader::process_data_msg`, `thereIsUpperRecordOf`) | writer마다 받은 가장 큰 번호 이하는 `Old` |
 | 모르는 writer의 DATA | 버린다. proxy writer를 찾지 못하면 처리하지 않는다 (`ddsi_receive.c` `handle_regular`) | 버린다. 매칭된 writer 목록에 없으면 받지 않는다 (`StatelessReader::acceptMsgFrom`) | 받는다 (디스커버리가 없으므로). chapter11에서 매칭된 writer만 받게 한다 |
 | 포트 공식 | 규격과 같은 매개변수와 기본값 (`ddsi_portmapping.c`, 설정 `Discovery/Ports`) | 규격과 같은 매개변수와 기본값 (`PortParameters.hpp`) | 규격과 같다 (`PortMapping::DEFAULT`) |
@@ -567,7 +589,7 @@ mdds와 벤더가 실시간으로 샘플을 주고받는 것은 디스커버리 
 
 mdds에 적용하면 이렇다.
 - 순서 검사는 세 구현이 같은 방향이다. 셋 가운데 규격의 StatelessReader 그대로 (writer를 기억하지 않음) 만든 것은 없다. 셋 모두 DDS의 순서 요구 (1절)를 지키는 쪽을 골랐다.
-- best-effort writer의 GAP은 mdds만 보낸다. 받는 쪽이 무시해도 되므로 상호운용에는 영향이 없다.
+- best-effort writer의 GAP은 셋 가운데 mdds만 보낸다. 참조 구현의 동작이고 요구사항이 아니므로 (3.3절) 두 벤더도 규격을 지킨다. 받는 쪽이 무시해도 되므로 상호운용에는 영향이 없다. 두 벤더가 보내지 않는 이유는 소스에 적혀 있지 않다.
 - Cyclone이 임의 포트를 쓰는 것은 규격 위반이 아니다. 기본과 다른 포트는 SPDP와 SEDP의 로케이터로 알리면 된다 (Sec. 9.6.2.1, 9.6.2.2). 대신 멀티캐스트 없이 상대 호스트의 주소만 알고 찾으려면 (유니캐스트 디스커버리) 포트를 공식으로 짐작할 수 없게 된다. Cyclone의 설정 설명도 none이 "유니캐스트 디스커버리를 불가능하게 한다"고 적고, peer를 설정하면 auto로 바꾼다. chapter4에서 남긴 질문 ("임의 포트를 쓰면 유니캐스트만으로 찾을 수 없게 되는 이유")의 답이 이것이다. 이 방식은 chapter19에서 다시 본다.
 - Fast DDS는 participantID와 실제 포트가 어긋날 수 있다. 같은 호스트의 두 번째 프로세스도 participantID 0을 갖고 포트만 7412 / 7413으로 옮긴다는 것이 소스를 읽은 결과다 (실행으로는 확인하지 않았다). mdds는 participantId를 포트에서 정하므로 둘이 늘 맞는다.
 
