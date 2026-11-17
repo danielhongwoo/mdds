@@ -195,7 +195,7 @@ fn mdds_writer_announces_the_same_ranges_as_cyclone() {
 
     let mut ours = Vec::new();
     let mut theirs = Vec::new();
-    let mut invalid = 0;
+    let mut unknown = 0;
     for (frame, bytes) in &msgs {
         let now = Duration::from_millis(*frame as u64);
         let m = Message::decode(bytes).unwrap();
@@ -215,8 +215,9 @@ fn mdds_writer_announces_the_same_ranges_as_cyclone() {
                 Submessage::AckNack(a) if a.writer_id == s.writer_id => {
                     match writer.handle_acknack(now, &rx, a) {
                         Ok(()) => {}
-                        // 33, 36, 40, 46: bitmapBase 0
-                        Err(Ignored::Invalid) => invalid += 1,
+                        // 33, 36, 40, 46: 0/0. 아직 매칭하지 않은 reader가 보냈다 (Cyclone도
+                        // 이 reader를 47에서야 알았다).
+                        Err(Ignored::UnknownRemote) => unknown += 1,
                         Err(e) => panic!("프레임 {frame}: {e:?}"),
                     }
                     reclaim(&writer, &mut cache);
@@ -242,10 +243,73 @@ fn mdds_writer_announces_the_same_ranges_as_cyclone() {
             }
         }
     }
-    assert_eq!(invalid, 4);
+    assert_eq!(unknown, 4);
     assert_eq!(ours.first().map(String::as_str), Some("12-11"));
     assert_eq!(ours.len(), 90);
     assert_eq!(ours, theirs);
+}
+
+/// Fast DDS reader의 매칭 직후 ACKNACK `0/0` (33, 36, 40, 46)을, 그 reader를 이미 매칭한
+/// mdds writer에 넣는다. 모두 받아들이고, F가 없으므로 HEARTBEAT로 답한다. 확인받을 것이
+/// 없으므로 그 HEARTBEAT는 F를 설정한 `12-11`이다.
+#[test]
+fn fast_dds_preemptive_acknacks_from_a_matched_reader_are_answered() {
+    let s = &CYCLONE_PUB;
+    let msgs = messages(s.capture);
+    let (writer_prefix, reader_prefix) = participants(s, &msgs);
+    let mut writer = StatefulWriter::new(WriterConfig::new(Guid {
+        prefix: writer_prefix,
+        entity_id: s.writer_id,
+    }));
+    let mut cache = HistoryCache::new();
+    for _ in 0..11 {
+        let change = writer.new_change(Vec::new());
+        cache.add_change(change);
+    }
+    reclaim(&writer, &mut cache);
+    writer.matched_reader_add(ReaderProxyConfig {
+        remote_reader_guid: Guid {
+            prefix: reader_prefix,
+            entity_id: s.reader_id,
+        },
+        unicast_locator_list: Vec::new(),
+        multicast_locator_list: Vec::new(),
+        durability: ReaderDurability::Volatile,
+    });
+    writer.poll(Duration::ZERO, &cache);
+
+    let mut answers = Vec::new();
+    for (frame, bytes) in msgs.iter().filter(|(frame, _)| *frame < 47) {
+        let now = Duration::from_millis(*frame as u64);
+        let m = Message::decode(bytes).unwrap();
+        let mut rx = Receiver::new(&m.header, writer_prefix);
+        for sub in &m.submessages {
+            rx.apply(sub);
+            if let Submessage::AckNack(a) = sub
+                && a.writer_id == s.writer_id
+            {
+                assert_eq!(a.reader_sn_state.to_string(), "0/0", "프레임 {frame}");
+                assert!(!a.is_valid(), "chapter7의 규격 그대로의 판정은 무효다");
+                assert_eq!(writer.handle_acknack(now, &rx, a), Ok(()), "프레임 {frame}");
+            }
+        }
+        for transmit in writer.poll(now, &cache) {
+            for sub in transmit.submessages {
+                if let Submessage::Heartbeat(h) = sub {
+                    answers.push((*frame, h.first_sn.0, h.last_sn.0, h.final_flag));
+                }
+            }
+        }
+    }
+    assert_eq!(
+        answers,
+        [
+            (33, 12, 11, true),
+            (36, 12, 11, true),
+            (40, 12, 11, true),
+            (46, 12, 11, true)
+        ]
+    );
 }
 
 /// 모든 reader가 확인한 change를 지운다.

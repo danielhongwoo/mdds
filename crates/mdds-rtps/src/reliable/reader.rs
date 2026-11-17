@@ -506,6 +506,21 @@ mod tests {
     }
 
     #[test]
+    fn acknack_bitmap_base_is_never_zero() {
+        // 아무것도 받지 않은 reader의 ACKNACK도 1/0이다. 0/0을 보내면 Cyclone은 정해 둔
+        // 벤더 (eProsima, RTI, TwinOaks)가 아닌 한 메시지의 나머지와 함께 버린다.
+        let mut r = reader();
+        r.handle_heartbeat(ms(0), &rx(), &hb(1, 0, 1, false))
+            .unwrap();
+        let out = r.poll(DELAY);
+        let Submessage::AckNack(a) = &out[0].submessages[0] else {
+            unreachable!()
+        };
+        assert_eq!(a.reader_sn_state.to_string(), "1/0");
+        assert!(a.is_valid());
+    }
+
+    #[test]
     fn data_is_delivered_in_order_and_once() {
         let mut r = reader();
         r.handle_heartbeat(ms(0), &rx(), &hb(1, 0, 1, false))

@@ -242,6 +242,8 @@ Fast DDS가 보낸 `0/0`은 bitmapBase가 0이다. 3.1절의 조건 (bitmapBase 
 
 reliable-cyclone-pub에서 Cyclone이 `0/0`에 답하지 않은 것은 bitmapBase 때문이 아니다. 그 ACKNACK들 (33-46)은 Fast DDS reader의 정보 (SEDP DATA(r))가 Cyclone에 도착한 47보다 앞이었고, Cyclone은 모르는 reader의 ACKNACK을 버린다 (6절). 어느 쪽이든 writer는 답할 의무가 없다.
 
+규격 문언대로라면 `0/0`은 버려야 하지만, 그러면 Fast DDS reader가 보내는 첫 ACKNACK이 늘 버려지고 같은 메시지의 뒤도 함께 버려진다. Cyclone도 이것을 받아들이도록 예외를 두었다 (6절). mdds도 `0/0` 하나만은 `1/0`과 같은 것, 곧 "아무것도 받지 않았고 아무것도 요청하지 않는다"로 읽는다 (4.1절). bitmapBase 0에 비트가 있거나 bitmapBase가 음수인 ACKNACK은 그대로 무효다.
+
 ## 4. 구현
 
 ### 4.1 설계
@@ -271,7 +273,7 @@ writer는 HistoryCache를 갖지 않는다. change를 넣고 지우는 것은 �
 
 | 변이 | 언제 |
 |---|---|
-| `Invalid` | Sec. 8.3.8의 유효 조건을 어겼다 (chapter7의 `is_valid()`) |
+| `Invalid` | Sec. 8.3.8의 유효 조건을 어겼다 (chapter7의 `is_valid()`). 단 ACKNACK `0/0`은 `1/0`으로 읽고 받아들인다 (3.8절) |
 | `NotForThisEndpoint` | 다른 참가자나 다른 엔드포인트에게 온 것이다 |
 | `UnknownRemote` | 매칭되지 않은 상대가 보냈다 |
 | `OldCount` | Count가 앞의 것보다 크지 않다 |
@@ -284,7 +286,8 @@ writer는 HistoryCache를 갖지 않는다. change를 넣고 지우는 것은 �
 - DATA를 보내면 같은 메시지에 HEARTBEAT (F 없음)를 붙인다 (piggyback, Sec. 8.4.15.4). 확인을 빨리 받아 HistoryCache를 빨리 비우는 대신 ACKNACK이 DATA만큼 온다.
 - heartbeatPeriod는 1초다. 나머지 시간 값은 3.5절의 규격 기본값이다. 모두 `WriterConfig`, `ReaderConfig`의 공개 필드라 바꿀 수 있다.
 - reader의 ACKNACK은 늘 F를 설정한다. F 없는 ACKNACK을 받은 writer는 HEARTBEAT로 답한다.
-- reader는 pre-emptive ACKNACK을 보내지 않는다. bitmapBase 0인 ACKNACK은 `Invalid`로 무시한다.
+- reader는 pre-emptive ACKNACK을 보내지 않고, 보내는 ACKNACK의 bitmapBase는 늘 1 이상이다. Cyclone은 `0/0`을 정해 둔 벤더에게서 온 것만 고쳐 받기 때문이다.
+- writer는 ACKNACK `0/0` (Fast DDS의 매칭 직후 ACKNACK)을 `1/0`으로 읽어 받아들이고, 다른 ACKNACK과 같이 F가 없으면 HEARTBEAT로 답한다. 보낸 벤더로 가리지 않는다. 그 밖의 무효 ACKNACK은 `Invalid`로 무시한다.
 - Count는 writer의 HEARTBEAT에 하나, reader의 ACKNACK에는 writer마다 하나를 두고, 차이의 부호로 비교한다.
 
 ### 4.2 Lab 10-2: 상태 머신 쓰기
@@ -364,11 +367,13 @@ writer는 HistoryCache를 갖지 않는다. change를 넣고 지우는 것은 �
    | writer | `requested_change_is_resent_after_nack_response_delay` | 요청은 nackResponseDelay 뒤에, 그 reader를 가리켜 다시 보낸다 |
    | writer | `requested_changes_no_longer_in_the_cache_become_one_gap` | 지운 2, 3의 요청은 GAP 2-3 하나로 |
    | writer | `changes_removed_before_sending_are_announced_with_a_gap` | 보내기 전에 지운 1, 2는 GAP으로 |
-   | writer | `invalid_acknack_with_bitmap_base_zero_is_ignored` | `0/0`은 `Invalid` |
+   | writer | `fast_dds_preemptive_acknack_0_0_is_read_as_1_0` | `0/0`은 받아들이고, F가 없으니 HEARTBEAT로 답한다 |
+   | writer | `other_acknacks_with_invalid_bitmap_base_are_ignored` | bitmapBase 0에 비트가 있거나 음수이면 `Invalid` |
    | writer | `acknack_from_unknown_reader_or_for_another_writer_is_ignored`, `acknack_with_old_count_is_ignored` | 목적지, 매칭, Count |
    | writer | `non_final_acknack_is_answered_with_a_heartbeat` | F 없는 `1/0`에 F를 설정한 `HB 1-0` |
    | writer | `acknack_cannot_acknowledge_changes_not_yet_written`, `nack_suppression_ignores_requests_that_arrive_too_soon`, `removed_reader_no_longer_holds_back_acknowledgement` | 확인의 상한, nackSuppressionDuration, 매칭 제거 |
    | reader | `first_heartbeat_tells_the_reader_not_to_wait_for_older_changes` | `HB 12-11`에 heartbeatResponseDelay 뒤 `ACKNACK 12/0` |
+   | reader | `acknack_bitmap_base_is_never_zero` | 아무것도 받지 않은 reader의 ACKNACK도 `1/0` |
    | reader | `data_is_delivered_in_order_and_once` | 2, 3, 1 순서로 와도 1, 2, 3 한 번씩 |
    | reader | `heartbeat_reveals_missing_changes_and_reader_asks_for_them` | F를 설정한 HEARTBEAT라도 빠진 것이 있으면 `2/4:1011` |
    | reader | `final_heartbeat_with_nothing_missing_needs_no_answer`, `liveliness_heartbeat_with_final_flag_needs_no_answer` | 답하지 않는 경우 |
@@ -383,9 +388,9 @@ writer는 HistoryCache를 갖지 않는다. change를 넣고 지우는 것은 �
 
 #### 4.2.4 기대 결과
 
-`cargo test -p mdds-rtps --lib reliable::`의 마지막 줄이 다음과 같다 (완성본은 writer 14, reader 13, Count 비교 1). 테스트 수가 같을 필요는 없고 표의 항목이 있는지만 본다.
+`cargo test -p mdds-rtps --lib reliable::`의 마지막 줄이 다음과 같다 (완성본은 writer 15, reader 14, Count 비교 1). 테스트 수가 같을 필요는 없고 표의 항목이 있는지만 본다.
 ```
-test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 83 filtered out; finished in 0.00s
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 83 filtered out; finished in 0.00s
 ```
 
 #### 4.2.5 확인 질문
@@ -451,10 +456,11 @@ Lab 10-1의 두 캡처에서 한쪽 벤더가 보낸 서브메시지를 mdds에 
 
 #### 5.1.3 절차
 
-1. 시험 셋을 읽는다.
+1. 시험 넷을 읽는다.
    - `mdds_reader_acknowledges_cyclone_writer_like_fast_dds_does`: reliable-cyclone-pub에서 Cyclone writer의 DATA와 HEARTBEAT를 mdds reader (Fast DDS reader의 GUID)에 넣는다. HEARTBEAT마다 mdds가 만든 ACKNACK 상태를, 같은 HEARTBEAT 뒤에 Fast DDS reader가 보낸 것과 비교한다. 첫 HEARTBEAT 앞의 ACKNACK (33-46)은 뺀다. 전달된 첫 샘플을 chapter6의 ShapeType으로 읽는다.
    - `mdds_reader_acknowledges_fast_dds_writer_like_cyclone_does`: reliable-fastdds-pub에서 같은 것을 반대 방향으로 한다.
    - `mdds_writer_announces_the_same_ranges_as_cyclone`: Cyclone writer 자리에 mdds writer를 두고, 매칭 전에 11개를 쓰고, 프레임 47 (Fast DDS의 DATA(r))에서 Fast DDS reader와 매칭하고, 캡처의 DATA마다 하나씩 쓰며, Fast DDS reader의 ACKNACK을 넣는다. mdds가 내는 HEARTBEAT 범위를 Cyclone의 것과 비교한다.
+   - `fast_dds_preemptive_acknacks_from_a_matched_reader_are_answered`: 같은 writer가 Fast DDS reader와 처음부터 매칭되어 있었다면, 33-46의 `0/0`을 받아들이고 HEARTBEAT로 답하는지 본다.
 2. 실행한다.
    ```bash
    cargo test -p mdds-rtps --test reliable_captures
@@ -463,14 +469,16 @@ Lab 10-1의 두 캡처에서 한쪽 벤더가 보낸 서브메시지를 mdds에 
 #### 5.1.4 기대 결과
 
 ```
+test fast_dds_preemptive_acknacks_from_a_matched_reader_are_answered ... ok
 test mdds_reader_acknowledges_fast_dds_writer_like_cyclone_does ... ok
-test mdds_reader_acknowledges_cyclone_writer_like_fast_dds_does ... ok
 test mdds_writer_announces_the_same_ranges_as_cyclone ... ok
+test mdds_reader_acknowledges_cyclone_writer_like_fast_dds_does ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 ```
 - mdds reader의 ACKNACK은 Fast DDS reader의 것 (`12/0`부터 `101/0`까지)과, Cyclone reader의 것 (`2/0`부터)과 모두 같다. 전달된 샘플은 12-100, 2-100이 순서대로 한 번씩이고, 첫 샘플은 chapter6 Lab 6-1의 `BLUE 161 156 20`이다.
-- mdds writer의 HEARTBEAT 90개 (`12-11`, `12-12`, `13-13`, ...)가 Cyclone의 것과 같다. Fast DDS의 `0/0` 네 개는 `Invalid`로 무시된다.
+- mdds writer의 HEARTBEAT 90개 (`12-11`, `12-12`, `13-13`, ...)가 Cyclone의 것과 같다. Fast DDS의 `0/0` 네 개는 그 reader와 아직 매칭하지 않았으므로 `UnknownRemote`로 무시된다 (Cyclone과 같다).
+- 그 reader와 미리 매칭해 두면 `0/0` 네 개를 모두 받아들이고, 프레임마다 F를 설정한 `HB 12-11`로 답한다. 확인받을 것이 없기 때문이다.
 
 #### 5.1.5 확인 질문
 
@@ -489,7 +497,7 @@ test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 | 항목 | Cyclone DDS | Fast DDS | mdds |
 |---|---|---|---|
 | 매칭 직후 reader의 ACKNACK | `1/0`, Count 0. 매칭 10 ms 뒤, HEARTBEAT를 볼 때까지 1초 간격 (`make_preemptive_acknack`) | `0/0`, F 없음. 매칭 70 ms 뒤, HEARTBEAT를 볼 때까지 간격을 두 배씩 (`perform_initial_ack_nack`. 캡처의 간격 143, 285, 565 ms) | 보내지 않는다 |
-| bitmapBase 0인 ACKNACK을 받으면 | eProsima, RTI, TwinOaks가 보낸 `0/0`은 base 1로 고쳐 받는다. 그 밖의 무효 ACKNACK은 메시지 나머지와 함께 버린다 (`validate_AckNack`) | 받는다. 빈 집합에 F가 없으면 매칭 직후 ACKNACK으로 보고 HEARTBEAT로 바로 답한다 (`StatefulWriter::process_acknack`) | `Invalid`로 무시 |
+| bitmapBase 0인 ACKNACK을 받으면 | strict 설정이 아니면 eProsima, RTI, TwinOaks가 보낸 `0/0`만 base 1로 고쳐 받는다. 그 밖의 무효 ACKNACK은 메시지 나머지와 함께 버린다 (`validate_AckNack`) | 받는다. 빈 집합에 F가 없으면 매칭 직후 ACKNACK으로 보고 HEARTBEAT로 바로 답한다 (`StatefulWriter::process_acknack`) | `1/0`으로 읽어 받는다. 보낸 벤더로 가리지 않는다. F가 없으면 HEARTBEAT로 답한다. bitmapBase 0에 비트가 있거나 음수이면 `Invalid`로 무시 |
 | 모르는 reader의 ACKNACK | 버린다 (`handle_AckNack`) | 처리하지 않는다 | `UnknownRemote` |
 | 매칭 직후 writer의 HEARTBEAT | 보낸다 (약 1 ms 뒤) | 보낸다 | 보낸다 |
 | HistoryCache가 비었을 때의 HEARTBEAT | firstSN = lastSN + 1 | reader 하나에게 보낼 때 firstSN = 다음 번호, lastSN = 그 - 1. 여럿에게 한 번에 보낼 때는 보내지 않는다 | firstSN = lastSN + 1 |

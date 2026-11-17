@@ -220,10 +220,7 @@ impl StatefulWriter {
         receiver: &Receiver,
         acknack: &AckNack,
     ) -> Result<(), Ignored> {
-        // RTPS 2.5 Sec. 8.3.8.1.3: readerSNState가 유효해야 한다 (bitmapBase >= 1).
-        if !acknack.is_valid() {
-            return Err(Ignored::Invalid);
-        }
+        let state = reader_sn_state_for_interop(acknack).ok_or(Ignored::Invalid)?;
         if receiver.dest_guid(acknack.writer_id) != self.config.guid {
             return Err(Ignored::NotForThisEndpoint);
         }
@@ -240,7 +237,7 @@ impl StatefulWriter {
         proxy.last_acknack_count = Some(acknack.count);
 
         // T8: acked_changes_set(readerSNState.base - 1). 쓰지도 않은 번호까지 확인할 수는 없다.
-        let state = &acknack.reader_sn_state;
+        let state = &state;
         let acked = SequenceNumber((state.base().0 - 1).min(last_change_sn.0));
         if acked > proxy.acked {
             proxy.acked = acked;
@@ -393,6 +390,29 @@ impl StatefulWriter {
             (true, _) => Some(now + self.config.heartbeat_period),
         };
         transmits
+    }
+}
+
+/// writer가 처리할 readerSNState. 처리하지 않을 ACKNACK이면 `None`.
+///
+/// RTPS 2.5 Sec. 8.3.5.5와 9.4.2.6은 bitmapBase >= 1을 요구하고, 그렇지 않은 ACKNACK은
+/// 무효다 (Sec. 8.3.8.1). 이 규칙을 하나만 넓힌다: bitmapBase 0, numBits 0 (`0/0`)은
+/// "아무것도 받지 않았고 아무것도 요청하지 않는다", 곧 `1/0`으로 읽는다.
+/// 왜: Fast DDS 3.6.1 reader는 매칭 직후 ACKNACK을 `0/0`으로 보낸다
+/// (WriterProxy.cpp 514 `SequenceNumberSet_t sns(SequenceNumber_t(0, 0))`). Cyclone DDS
+/// `f2aaccb4`도 이것만 base 1로 고쳐 받는다 (ddsi_receive.c 165-174, eProsima / RTI /
+/// TwinOaks가 보낸 것으로 한정). mdds는 벤더로 한정하지 않는다.
+/// 그 밖의 무효 상태는 그대로 무시한다. bitmapBase 0에 비트가 있거나 bitmapBase가 음수인
+/// 상태를 Cyclone은 malformed로 버리고 (같은 곳 173-174), 그런 상태를 보내는 구현을 확인하지
+/// 못했다.
+fn reader_sn_state_for_interop(acknack: &AckNack) -> Option<SequenceNumberSet> {
+    let state = acknack.reader_sn_state;
+    if acknack.is_valid() {
+        Some(state)
+    } else if state.base() == SequenceNumber(0) && state.num_bits() == 0 {
+        Some(SequenceNumberSet::new(SequenceNumber(1)))
+    } else {
+        None
     }
 }
 
@@ -678,12 +698,30 @@ mod tests {
     }
 
     #[test]
-    fn invalid_acknack_with_bitmap_base_zero_is_ignored() {
-        // Fast DDS의 매칭 직후 ACKNACK (reliable-cyclone-pub 33): 0/0.
+    fn fast_dds_preemptive_acknack_0_0_is_read_as_1_0() {
+        // Fast DDS의 매칭 직후 ACKNACK (reliable-cyclone-pub 33): 0/0, F 없음.
+        let mut w = writer();
+        let mut cache = HistoryCache::new();
+        write(&mut w, &mut cache);
+        w.matched_reader_add(proxy(ReaderDurability::TransientLocal));
+        w.poll(ms(0), &cache);
+        assert_eq!(ack(&mut w, ms(1), &acknack(0, &[], 1, false)), Ok(()));
+        // 아무것도 확인하지 않았다. F가 없으니 HEARTBEAT로 답한다.
+        assert!(!w.is_acked_by_all(SequenceNumber(1)));
+        assert_eq!(summary(&w.poll(ms(1), &cache)), ["HB 1-1"]);
+    }
+
+    #[test]
+    fn other_acknacks_with_invalid_bitmap_base_are_ignored() {
         let mut w = writer();
         w.matched_reader_add(proxy(ReaderDurability::Volatile));
+        // bitmapBase 0에 비트가 있는 것, bitmapBase가 음수인 것.
         assert_eq!(
-            ack(&mut w, ms(0), &acknack(0, &[], 1, false)),
+            ack(&mut w, ms(0), &acknack(0, &[0], 1, false)),
+            Err(Ignored::Invalid)
+        );
+        assert_eq!(
+            ack(&mut w, ms(0), &acknack(-1, &[], 2, false)),
             Err(Ignored::Invalid)
         );
     }

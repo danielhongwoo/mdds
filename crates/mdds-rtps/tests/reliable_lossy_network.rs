@@ -176,6 +176,16 @@ fn run(seed: u64, net: Network, samples: i64, wc: WriterConfig, rc: ReaderConfig
         let out = writer.poll(now, &cache);
         sim.send(now, WRITER.prefix, out);
         let out = reader.poll(now);
+        // mdds reader의 ACKNACK은 늘 유효하다 (bitmapBase >= 1). 0/0을 고쳐 받는 것은
+        // Cyclone이 정한 벤더에게만 하므로 mdds가 보내면 안 된다.
+        for submessage in out.iter().flat_map(|t| t.submessages.iter()) {
+            if let Submessage::AckNack(a) = submessage {
+                assert!(
+                    a.is_valid() && a.reader_sn_state.base().0 >= 1,
+                    "seed {seed}"
+                );
+            }
+        }
         sim.send(now, READER.prefix, out);
         // 4. 모두가 확인한 change는 HistoryCache에서 지운다 (KEEP_ALL과 같은 동작).
         while let Some(seq) = cache_min(&cache) {
