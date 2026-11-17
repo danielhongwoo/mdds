@@ -171,6 +171,7 @@ SPDP DATA의 페이로드는 chapter7에서 본 ParameterList다. 캡슐화 식�
 몇 가지를 짚는다.
 - **로케이터는 두 종류다.** 메타트래픽 로케이터는 내장 엔드포인트 (SPDP, SEDP 등)에 보낼 주소이고, 기본 (default) 로케이터는 사용자 엔드포인트가 자기 주소를 따로 알리지 않을 때 쓸 주소다 (Table 8.78). 목록이라 같은 PID가 여러 번 나온다. Lab 9-1의 Fast DDS가 PID_DEFAULT_UNICAST_LOCATOR를 두 번 보낸 것이 그 예다.
 - **guidPrefix는 따로 보내지 않는다.** 참가자 정보 안의 guidPrefix는 key (PID_PARTICIPANT_GUID)와 겹치므로 보내지 않고, 받는 쪽은 key에서 꺼낸다 (Sec. 9.6.3.2 Table 9.17). key의 entityId는 참가자 자신 (ENTITYID_PARTICIPANT `000001c1`)이다.
+- **vendorId는 guidPrefix의 앞 2바이트이기도 하다** (Sec. 9.3.1.5). Lab 9-1의 Cyclone은 `01 10`, Fast DDS는 `01 0f`로 시작한다. mdds는 PID_VENDORID와 메시지 헤더, guidPrefix의 앞 2바이트에 `02 48`을 쓴다. OMG가 배정한 값이 아니라 이 책이 고른 값이다 (chapter8).
 - **availableBuiltinEndpoints는 비트 집합이다** (Sec. 9.3.2.12). 비트 0과 1이 SPDP의 announcer / detector (writer / reader), 2 ~ 5가 SEDP의 publications / subscriptions, 10과 11이 참가자 메시지의 writer / reader, 28과 29가 topics다. 6 ~ 9는 2.4판에서 폐기되었고, 12 ~ 15는 DDS-XTypes, 16 ~ 27은 DDS-Security가 예약했다. Cyclone의 0x0000fc3f는 비트 0 ~ 5, 10 ~ 15이고 Fast DDS의 0x00000c3f는 비트 0 ~ 5, 10, 11이다. Cyclone이 더 알린 12 ~ 15는 XTypes의 엔드포인트 (Wireshark는 TypeLookup Service라고 표시한다)다.
 
 ### 3.3 Duration_t

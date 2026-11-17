@@ -244,7 +244,7 @@ impl Spdp {
             inline_qos: None,
             payload: Some(SerializedPayload::Data(&payload)),
         };
-        data_message(local.vendor_id, local.guid_prefix, data).map_err(message_error)
+        data_message(local.guid_prefix, data).map_err(message_error)
     }
 
     pub fn local(&self) -> &ParticipantData {
@@ -454,8 +454,7 @@ impl Spdp {
             }),
             payload: Some(SerializedPayload::Key(&key)),
         };
-        let message = data_message(self.local.vendor_id, self.local.guid_prefix, data)
-            .map_err(message_error)?;
+        let message = data_message(self.local.guid_prefix, data).map_err(message_error)?;
 
         let mut destinations = self.config.announcement_locators.clone();
         for participant in self.participants.values() {
@@ -481,15 +480,17 @@ fn message_error(e: MessageError) -> ParticipantDataError {
 mod tests {
     use super::*;
     use crate::discovery::BuiltinEndpointSet;
-    use crate::discovery::chapter8_stand_in::spdp_default_multicast_locator;
+    use crate::discovery::chapter8_stand_in::{MDDS_VENDOR_ID, spdp_default_multicast_locator};
     use crate::duration::DurationT;
     use crate::message::Message;
     use crate::submessage::Submessage;
-    use crate::types::VendorId;
     use core::net::Ipv4Addr;
 
-    const A: GuidPrefix = GuidPrefix([0, 0, 0xa, 0xa, 0xa, 0xa, 0xa, 0xa, 0xa, 0xa, 0xa, 0xa]);
-    const B: GuidPrefix = GuidPrefix([0, 0, 0xb, 0xb, 0xb, 0xb, 0xb, 0xb, 0xb, 0xb, 0xb, 0xb]);
+    // mdds 참가자 둘. guidPrefix 앞 2바이트는 vendorId다 (RTPS 2.5 Sec. 9.3.1.5).
+    const A: GuidPrefix =
+        GuidPrefix([0x02, 0x48, 0xa, 0xa, 0xa, 0xa, 0xa, 0xa, 0xa, 0xa, 0xa, 0xa]);
+    const B: GuidPrefix =
+        GuidPrefix([0x02, 0x48, 0xb, 0xb, 0xb, 0xb, 0xb, 0xb, 0xb, 0xb, 0xb, 0xb]);
 
     fn secs(s: u64) -> Duration {
         Duration::from_secs(s)
@@ -500,7 +501,7 @@ mod tests {
     }
 
     fn participant(prefix: GuidPrefix, host: u8, lease: i32) -> ParticipantData {
-        let mut data = ParticipantData::new(prefix, VendorId::UNKNOWN);
+        let mut data = ParticipantData::new(prefix, MDDS_VENDOR_ID);
         data.metatraffic_unicast_locators = vec![unicast(host)];
         data.default_unicast_locators = vec![Locator::udpv4(Ipv4Addr::new(10, 0, 0, host), 7411)];
         data.available_builtin_endpoints = BuiltinEndpointSet(
@@ -567,6 +568,8 @@ mod tests {
         let bytes = announcement(&mut a, Duration::ZERO);
         let message = Message::decode(&bytes).unwrap();
         assert_eq!(message.header.guid_prefix, A);
+        assert_eq!(message.header.vendor_id, MDDS_VENDOR_ID);
+        assert_eq!(a.local().vendor_id, MDDS_VENDOR_ID);
         let [Submessage::Data(data)] = &message.submessages[..] else {
             panic!("{message:?}");
         };

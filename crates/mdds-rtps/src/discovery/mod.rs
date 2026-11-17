@@ -9,7 +9,7 @@ pub mod spdp;
 
 // chapter8 merge 때 chapter8의 실제 API로 바꾼다 (chapter8_stand_in.rs 참고).
 pub use chapter8_stand_in::{
-    PortParameters, SPDP_MULTICAST_ADDRESS, spdp_default_multicast_locator,
+    MDDS_VENDOR_ID, PortParameters, SPDP_MULTICAST_ADDRESS, spdp_default_multicast_locator,
 };
 pub use participant_data::{BuiltinEndpointSet, ParticipantData, ParticipantDataError};
 pub use spdp::{

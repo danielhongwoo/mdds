@@ -13,8 +13,8 @@ use std::time::Duration;
 use common::{Datagram, frame, read_capture, read_capture_times};
 use mdds_cdr::Endianness;
 use mdds_rtps::discovery::{
-    BuiltinEndpointSet, ParticipantData, RemovalReason, Spdp, SpdpConfig, SpdpEvent, SpdpSample,
-    spdp_default_multicast_locator,
+    BuiltinEndpointSet, MDDS_VENDOR_ID, ParticipantData, RemovalReason, Spdp, SpdpConfig,
+    SpdpEvent, SpdpSample, spdp_default_multicast_locator,
 };
 use mdds_rtps::duration::DurationT;
 use mdds_rtps::{
@@ -224,7 +224,9 @@ fn both_shapes_of_leaving_name_the_participant() {
 fn replay_lease_expiry(renew_on_any_message: bool) -> Duration {
     let capture = read_capture("lease-expiry");
     let times = read_capture_times("lease-expiry");
-    let local = ParticipantData::new(GuidPrefix([0xaa; 12]), VendorId::UNKNOWN);
+    let mut prefix = [0xaa; 12];
+    prefix[..2].copy_from_slice(&MDDS_VENDOR_ID.0);
+    let local = ParticipantData::new(GuidPrefix(prefix), MDDS_VENDOR_ID);
     let config = SpdpConfig {
         domain_id: 0,
         domain_tag: String::new(),

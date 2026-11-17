@@ -3,6 +3,7 @@
 //! **merge 때 chapter8의 실제 API로 바꾸고 이 파일은 지운다.** chapter9는 chapter8과 동시에
 //! 쓰여서 그 API를 볼 수 없었다. 여기에는 SPDP가 꼭 필요한 것만 둔다.
 //! - UDP 포트 공식과 SPDP 기본 멀티캐스트 로케이터 (RTPS 2.5 Sec. 9.6.2): chapter8의 포트 모듈로.
+//! - mdds의 vendorId: chapter8의 `MDDS_VENDOR_ID` 상수로.
 //! - DATA 하나를 RTPS 메시지 하나로 감싸기: chapter8의 StatelessWriter (Sec. 8.4.8.1)가
 //!   ReaderLocator마다 메시지를 만드는 경로로.
 //!
@@ -13,6 +14,12 @@ use core::net::Ipv4Addr;
 use crate::message::{Header, Message, MessageError};
 use crate::submessage::{Data, Submessage};
 use crate::types::{GuidPrefix, Locator, ProtocolVersion, VendorId};
+
+/// mdds의 vendorId {0x02, 0x48}. OMG가 배정한 값이 아니라 저자가 고른 값이다 (근거는 chapter8
+/// 저자 노트). merge 때 chapter8의 `mdds_rtps::MDDS_VENDOR_ID`로 바꾼다.
+///
+/// RTPS 2.5 Sec. 9.3.1.5: mdds 참가자의 guidPrefix 앞 2바이트도 이 값이다.
+pub const MDDS_VENDOR_ID: VendorId = VendorId([0x02, 0x48]);
 
 /// UDP 포트 공식의 매개변수 (RTPS 2.5 Sec. 9.6.2.3). 기본값은 상호운용을 위해 반드시 써야 한다.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,15 +79,12 @@ pub fn spdp_default_multicast_locator(domain_id: u32) -> Locator {
 ///
 /// INFO_TS는 붙이지 않는다. SPDP DATA에는 source timestamp가 필요 없다 (8.5.3의 어느 동작도
 /// 시각을 쓰지 않는다). 시각을 붙일지는 chapter8의 writer가 정한다.
-pub fn data_message(
-    vendor_id: VendorId,
-    guid_prefix: GuidPrefix,
-    data: Data<'_>,
-) -> Result<Vec<u8>, MessageError> {
+/// 헤더의 vendorId는 보내는 구현, 곧 mdds다 (RTPS 2.5 Sec. 8.3.3.1.3).
+pub fn data_message(guid_prefix: GuidPrefix, data: Data<'_>) -> Result<Vec<u8>, MessageError> {
     Message {
         header: Header {
             version: ProtocolVersion::V2_5,
-            vendor_id,
+            vendor_id: MDDS_VENDOR_ID,
             guid_prefix,
         },
         submessages: vec![Submessage::Data(data)],

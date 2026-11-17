@@ -33,6 +33,12 @@
 - **떠날 때는 Cyclone의 모양 (K 플래그, inlineQos PID_STATUS_INFO = D|U, 페이로드에 PID_PARTICIPANT_GUID 하나)으로 보낸다.** Sec. 9.6.3.2의 key만 싣는 DATA 정의를 그대로 따른다. 받을 때는 Fast DDS의 모양 (페이로드 없음, inlineQos PID_KEY_HASH)도 받는다. KeyHash는 GUID 16바이트 그대로다 (Sec. 9.6.4.8 Step 5.1: key 직렬화가 16바이트 이하). 버린 대안: KeyHash를 함께 싣기. 규격이 요구하지 않고 Cyclone도 싣지 않았다 (reliable-cyclone-pub 255).
 - **떠남 (D 또는 U)을 받으면 그 참가자를 곧바로 지운다 (`RemovalReason::Left`).** SPDP 절은 lease로 지우는 것만 적고 (Sec. 8.5.3.3, 8.5.5.2), D / U의 뜻은 StatusInfo 일반 규칙이다 (Sec. 9.6.4.9). 두 벤더도 곧바로 지운다 (확인한 것). 모르는 참가자의 떠남은 아무 일도 아니다.
 - **공지 안의 GUID가 메시지를 보낸 참가자 (헤더의 guidPrefix 또는 INFO_SRC)와 다르면 받지 않는다 (`SpdpError::SourceMismatch`).** 규격의 요구는 아니다. Cyclone이 같은 검사를 한다 (`ddsi_handle_spdp`). 캡처의 408개는 모두 같다 (Lab 9-3). 다른 참가자를 대신 알리는 중계 (chapter19, 21)를 다룰 때 다시 본다.
+- **mdds의 vendorId는 `02 48`이다 (저자 결정, 2026-11-17).** 메시지 헤더, PID_VENDORID, mdds 참가자 guidPrefix의 앞 2바이트 (Sec. 9.3.1.5)에 쓴다. 상수는 chapter8이 가진다 (`MDDS_VENDOR_ID`. 이 브랜치에서는 `chapter8_stand_in.rs`). 배정받지 않은 저자의 값이고, 배정된 값 (지금 {0x01,0x01} ~ {0x01,0x1E})을 빌리지 않는 이유 (상대가 vendorId로 동작을 바꾼다)는 [노트 8](08-best-effort-udp.md)에 있다. 소스로 본, 보낸 쪽 vendorId에 따라 SPDP 처리가 갈리는 곳과 `02 48`이 받는 처리:
+  - Cyclone `ddsi_discovery_spdp.c` 478-490: RTI vendorId일 때만 광고하지 않은 참가자 메시지 엔드포인트를 있다고 친다. `02 48`은 알린 BuiltinEndpointSet 그대로다.
+  - Cyclone `ddsi_plist.c` 3114-3123: vendorId 첫 바이트가 1이 아니면 벤더 전용 PID를 모두 모르는 것으로 본다. mdds는 벤더 전용 PID를 보내지 않으므로 영향이 없다.
+  - Cyclone `ddsi_receive.c` 166-174 (SPDP 밖, chapter10): bitmapBase 0인 ACKNACK를 고쳐 받는 것은 eProsima, RTI, RTI Micro, TwinOaks일 때만이다. `02 48`이 보내면 malformed로 버린다. mdds는 bitmapBase 0을 보내면 안 된다.
+  - Fast DDS `ParticipantProxyData.cpp` 559 / 622 / 645: 벤더 전용 PID는 eProsima일 때만 해석한다. 501, 921: SafeDDS 서명 검사는 SafeDDS vendorId일 때만이다. `02 48`은 둘 다 해당하지 않는다. `PDPListener.cpp`, `PDPSimple.cpp`에서 다른 vendorId 분기는 찾지 못했다.
+  - Fast DDS `PDPServerListener.cpp` 375: Discovery Server는 eProsima가 아닌 참가자를 받지 않는다 (chapter19).
 - **필수 파라미터: PID_PARTICIPANT_GUID, PID_PROTOCOL_VERSION, PID_VENDORID, PID_BUILTIN_ENDPOINT_SET.** Table 9.19에서 기본값이 N/A이거나 비어 있는 것 가운데 mdds가 쓰는 것이다. Cyclone은 GUID와 BUILTIN_ENDPOINT_SET만 요구한다. 로케이터 목록은 비어도 받는다 (defaultUnicastLocatorList는 Table 8.78에서 1..*이지만, 쓰는 곳이 chapter11이라 거기서 검사한다).
 - **모르는 PID는 건너뛰고, 모르는 PID에 must-understand 비트 (0x4000)가 있으면 그 DATA를 버린다 (Table 9.6). 벤더 전용 PID (0x8000)는 모두 모르는 것으로 본다.** 같은 번호가 벤더마다 다른 뜻이기 때문이다 (0x8007: Cyclone은 버전 문자열, Fast DDS는 4바이트 값). PID_DOMAIN_TAG (0x4014)는 must-understand 비트가 있으므로 해석한다. 버린 대안: 보낸 쪽 vendorId에 따라 벤더 PID를 해석. mdds가 쓸 벤더 PID가 없다. Fast DDS는 must-understand 비트를 일반 규칙으로 해석하지 않는다 (확인한 것).
 - **PID_DOMAIN_ID가 없으면 자기 도메인으로 보고 (Table 9.19), 다르면 무시한다. domainTag도 다르면 무시한다 (Sec. 8.5.5.1).** `ParticipantData.domain_id`는 `Option<u32>`다. 받은 값을 그대로 다시 쓸 수 있어야 골든 테스트가 바이트로 맞는다.
@@ -64,7 +70,8 @@
 - **merge 작업**: Lab 9-4 (mdds 참가자와 Cyclone / Fast DDS가 서로 발견하고, 한쪽을 SIGKILL했을 때 lease로 지워지는지)를 실제로 돌리고 본문 5.2절의 "아직 실행하지 않았다" 표시를 실제 출력으로 바꾼다. 완료 기준의 "벤더 쪽 도구와 Wireshark에서 mdds 참가자가 보인다"는 이것으로 확인한다. 캡처는 스크립트로 만든다 (`captures/mdds-cyclone/` 등, captures.md).
 - **merge 작업**: chapter7 브랜치 (5442b9c)에서 `GuidPrefix`, `EntityId`, `Guid`, `VendorId`가 `PartialOrd, Ord`를 파생한다. `Spdp`의 참가자 표 key를 `[u8; 12]`에서 `GuidPrefix`로 바꾸고, 본문 4.2.6의 첫 항목 (`Ord`가 없다는 오류)을 지운다.
 - **merge 작업**: 스냅샷 `book/09-spdp/code/` 생성, 1.1절의 `cp` 명령 (`book/08-best-effort-udp/code`)의 실제 경로 확인.
-- mdds의 vendorId. OMG가 배정한 값이 없다. Sec. 9.4.4는 상호운용 적합성에 배정받은 vendorId를 요구하고, Sec. 9.3.1.5는 guidPrefix 앞 2바이트를 그 값으로 두라고 한다. 테스트는 VENDORID_UNKNOWN (0, 0)을 쓴다. 정할 곳은 참가자를 만드는 chapter8 / 14. 저자 결정이 필요하다.
+- Cyclone DDS와 Fast DDS가 vendorId `02 48`을 알리는 참가자를 받아들이는지는 Lab 9-4 전까지 확인하지 못했다. 소스로 본 SPDP 경로에서 `02 48`이 받는 처리는 [결정](#결정)의 vendorId 항목에 적었다.
+- **merge 작업**: `chapter8_stand_in.rs`의 `MDDS_VENDOR_ID`를 chapter8의 `mdds_rtps::MDDS_VENDOR_ID`로 바꾼다.
 - Cyclone이 상대가 먼저 떠난 뒤 종료할 때 `DATA(p[UD])`를 보내지 않는 이유 (reliable-fastdds-pub, best-effort-fastdds-pub). 소스로 본 바로는 `ddsi_spdp_force_republish`가 멀티캐스트 로케이터 (만료되지 않는 live 로케이터)로도 보내야 한다. 보내는 쪽 큐를 비우기 전에 멈추는지 (`ddsi_xeventq_stop`이 `ddsi_init.c` 1785에서 먼저 불림) 등은 확인하지 못했다. Cyclone 쪽 트레이스 (`Tracing/Category=discovery`)를 켠 캡처로 확인한다. 본문은 관찰만 적었다.
 - Fast DDS가 RTPS 2.2를 알리면서 Duration_t를 2^-32 분수로 쓰는가: Time_t.cpp로는 그렇다. 캡처의 lease는 정수 초라 분수로 구분되지 않는다. 받는 쪽 mdds는 버전과 상관없이 2^-32 분수로 읽는다 (Sec. 9.3.2.3이 이전 판에 대해 주의를 준다).
 - Fast DDS의 기본 유니캐스트 로케이터 kind 0x13 (공유 메모리)은 chapter11에서 mdds가 고를 때 걸러야 한다 (UDPv4만 쓴다).
@@ -80,4 +87,5 @@
 - 2026-11-17: chapter7 코드 (`dd0a21f`) 위에 브랜치 `chapter9-spdp`. chapter8과 병렬이라 포트와 메시지 감싸기는 대역 파일로 -> [확인할 것](#확인할-것)
 - 2026-11-17: 두 벤더의 SPDP 소스 확인 (주기, 응답, lease 갱신, 떠남, PID 처리) -> [확인한 것](#확인한-것-원문-2026-11-17)
 - 2026-11-17: lease는 어떤 메시지든 새로 고친다로 저자 결정 (두 벤더를 따름. 규격 문언보다 넓다는 것을 본문 3.6에 명시) -> [결정](#결정)
+- 2026-11-17: mdds vendorId `02 48`로 저자 결정 (근거는 노트 8). SPDP의 vendorId 분기를 두 벤더 소스에서 확인 -> [결정](#결정)
 - 2026-11-17: `duration`, `discovery` 구현과 골든 테스트, 본문 초안 -> [본문](../../book/09-spdp/README.md)
