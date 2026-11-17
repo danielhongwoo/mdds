@@ -195,9 +195,9 @@ PID_DOMAIN_TAG (0x4014)에는 must-understand 비트가 있다. domainTag를 모
 
 ### 3.6 lease와 지우기
 
-leaseDuration의 뜻은 "공지를 받을 때마다 그 참가자를 이 기간 동안 살아 있다고 볼 것"이다. 그 기간 안에 다음 공지가 오지 않으면 사라진 것으로 보고, 그 참가자와 그 엔드포인트에 묶인 자원을 풀 수 있다 (RTPS 2.5 Sec. 8.5.3.2 Table 8.78). reader 쪽은 주기적으로 HistoryCache를 보고 leaseDuration보다 오래 새로 고치지 않은 항목을 지운다 (Sec. 8.5.3.3). 지운 뒤에는 그 참가자와 이은 SEDP 엔드포인트의 짝을 푼다 (Sec. 8.5.5.2. chapter11).
+**규격이 정한 것.** Table 8.78은 leaseDuration을 "How long a Participant should be considered alive every time an announcement is received from the Participant"라고 정의하고, 이어서 그 기간 안에 다음 공지 (announcement)를 보내지 않으면 사라진 것으로 볼 수 있다고 적는다 (RTPS 2.5 Sec. 8.5.3.2 Table 8.78). reader 쪽은 주기적으로 HistoryCache를 보고 leaseDuration보다 오래 새로 고치지 않은 (not been refreshed) 항목을 지운다 (Sec. 8.5.3.3). 지운 뒤에는 그 참가자와 이은 SEDP 엔드포인트의 짝을 푼다 (Sec. 8.5.5.2. chapter11). 문언대로라면 lease를 새로 고치는 것은 SPDP 공지뿐이다.
 
-규격의 문장은 "공지를 받을 때" 새로 고친다고 적는다. 그런데 두 벤더는 그 참가자에게서 온 어떤 메시지든 받으면 새로 고친다 (6절). 이 차이는 [lease-expiry 캡처](../../captures/cyclone-fastdds/README.md#lease-expiry)에서 보인다. Cyclone이 SIGKILL로 강제 종료된 뒤의 시각이다.
+**두 벤더가 하는 것.** 두 벤더는 그 참가자에게서 온 어떤 메시지든 받으면 새로 고친다. Cyclone DDS (`f2aaccb4`)는 DATA, HEARTBEAT, ACKNACK, GAP 등을 처리할 때마다 그 참가자의 lease를 갱신하고 (`src/core/ddsi/src/ddsi_receive.c`의 `ddsi_lease_renew` 호출), Fast DDS 3.6.1은 메시지 하나를 다 처리할 때마다 보낸 참가자의 마지막 수신 시각을 갱신해 그 시각 + lease로 만료를 판정한다 (`src/cpp/rtps/messages/MessageReceiver.cpp`의 `processCDRMsg`, `src/cpp/rtps/builtin/discovery/participant/PDP.cpp`의 `check_remote_participant_liveliness`). 이 차이는 [lease-expiry 캡처](../../captures/cyclone-fastdds/README.md#lease-expiry)에서 보인다. Cyclone이 SIGKILL로 강제 종료된 뒤의 시각이다.
 
 | 시각 (초) | 일 |
 |---|---|
@@ -207,6 +207,8 @@ leaseDuration의 뜻은 "공지를 받을 때마다 그 참가자를 이 기간 
 | 24.53 | Fast DDS의 SPDP가 멀티캐스트로만 나간다 (프레임 283부터) |
 
 Cyclone이 알린 lease는 10초다. 공지만 새로 고친다면 Fast DDS는 21.22초에 Cyclone을 지웠어야 하고 21.53초에는 유니캐스트를 보내지 않았을 것이다. 마지막 메시지 (14.26초) 기준이면 24.26초에 지우므로, 21.53초에는 보내고 24.53초에는 보내지 않은 관찰과 맞는다. Lab 9-3에서 이 캡처를 두 규칙으로 재생해 확인한다.
+
+**mdds가 따르는 것.** mdds는 두 벤더를 따라 어떤 메시지든 lease를 새로 고친다. 이유는 상호운용이다. 공지만 새로 고치는 참가자는 벤더 참가자를 벤더끼리보다 일찍 지운다. Cyclone의 기본값 (공지 8초, lease 10초)이면 공지 하나만 잃어도, 데이터를 계속 보내고 있는 Cyclone을 지우게 된다. 대가는 둘이다. 규격 문언보다 넓은 규칙이고, SPDP writer는 멈췄지만 다른 트래픽은 계속 보내는 참가자를 살아 있다고 본다.
 
 캡처 README의 질문 "Fast DDS는 언제, 무엇을 기준으로 Cyclone을 지웠나?"의 답은 이것이다. 지웠다는 사실은 와이어에 드러나지 않는다. 지운 참가자에게 유니캐스트를 더 보내지 않게 된 것만 보인다.
 
@@ -250,7 +252,7 @@ Fast DDS 263은 페이로드가 없고 inlineQos의 PID_KEY_HASH로 누구인지
 `now`는 `core::time::Duration`이고, 드라이버가 정한 기준 시각부터 흐른 단조 증가 시간이다 (벽시계 시각이 아니다). 시각을 밖에서 받으므로 테스트는 10초를 기다리지 않고 `secs(11)`을 넘겨 lease 만료를 바로 확인한다. 이것이 chapter8에서 코어와 드라이버를 나눈 이유다.
 
 설계의 요점은 넷이다.
-- **lease는 그 참가자의 어떤 메시지든 받으면 새로 고친다.** 3.6절의 두 규칙 가운데 두 벤더와 같은 쪽을 고른다. 공지만 새로 고치면, Cyclone의 기본값 (주기 8초, lease 10초)에서는 공지 하나만 잃어도 데이터가 오가는 상대를 지운다. SPDP DATA는 `handle_data`가, 그 밖의 메시지는 드라이버가 부르는 `renew_lease`가 새로 고친다.
+- **lease는 그 참가자의 어떤 메시지든 받으면 새로 고친다** (3.6절). SPDP DATA는 `handle_data`가, 그 밖의 메시지는 드라이버가 부르는 `renew_lease`가 새로 고친다.
 - **공지 메시지는 미리 만들어 둔다.** 자기 정보는 바뀔 때만 다시 직렬화한다 (`set_local`). 바뀌면 writerSN이 하나 늘고 곧바로 한 번 공지한다. 하나뿐인 change를 새 change로 바꾸는 것이다 (Sec. 8.5.3.1).
 - **처음 보는 참가자에게는 그 메타트래픽 유니캐스트 로케이터로 곧바로 한 번 보낸다** (Sec. 8.5.3.1의 선택 동작). 주기 공지는 미리 정한 로케이터 목록으로만 보낸다.
 - **받는 쪽은 너그럽게, 보내는 쪽은 한 가지로.** 떠남은 두 모양 (3.7절)을 모두 받고, 보낼 때는 규격이 정의한 key만 싣는 DATA로 보낸다.

@@ -22,7 +22,12 @@
 7. 스스로 확인하기 (chapter5, 6과 같다. 연습 문제 대신).
 
 ## 결정
-- **lease는 그 참가자의 어떤 메시지든 받으면 새로 고친다 (`Spdp::renew_lease`, 드라이버가 받은 메시지마다 부른다).** 규격 문언은 공지를 받을 때 새로 고친다고만 적는다 (Sec. 8.5.3.2 Table 8.78 leaseDuration, Sec. 8.5.3.3 "not been refreshed"). 두 벤더는 모두 어떤 메시지든 받으면 새로 고친다 (확인한 것). lease-expiry 캡처도 그렇다: 공지만 새로 고친다면 Cyclone은 21.22초에 지워졌어야 하는데 Fast DDS는 21.53초에도 Cyclone에 유니캐스트 SPDP를 보냈고, 마지막 메시지 (14.26초) + 10초 = 24.26초 뒤인 24.53초부터 보내지 않았다 (Lab 9-3의 재생 테스트가 두 규칙의 만료 시각 21.224263초 / 24.260325초를 단언한다). Cyclone의 기본값 (주기 8초, lease 10초)에서는 공지 하나만 잃어도 공지만 보는 쪽은 Cyclone을 지운다. 버린 대안: 규격 문언대로 공지만. 상대가 데이터를 보내고 있는데도 지울 수 있다. 설정으로 고르기: 지금 쓸 곳이 없다.
+- **lease는 그 참가자의 어떤 메시지든 받으면 새로 고친다 (`Spdp::renew_lease`, 드라이버가 받은 메시지마다 부른다). 두 벤더를 따른다 (저자 결정, 2026-11-17).**
+  - 규격: Table 8.78은 leaseDuration을 "How long a Participant should be considered alive every time an announcement is received from the Participant"로 정의하고 (`ddsi-rtps-2.5.txt` 6502-6507), Sec. 8.5.3.3은 "not been refreshed for a period longer than their specified leaseDuration"인 항목을 지운다 (6607-6609). 문언으로는 공지만 새로 고친다.
+  - 벤더: Cyclone `ddsi_receive.c`의 `ddsi_lease_renew` (ACKNACK 828, HEARTBEAT 1288, GAP 1919, DATA 2356), Fast DDS `MessageReceiver.cpp` 596 -> `ParticipantProxyData.cpp` 1177-1180 -> `PDP.cpp` 1451-1478. lease-expiry 캡처의 Fast DDS는 24.26초 (마지막 메시지 14.26초 + 10초)와 맞고 21.22초 (마지막 공지 + 10초)와 맞지 않는다 (Lab 9-3 재생 테스트).
+  - 왜: 상호운용. 공지만 새로 고치는 참가자는 벤더 참가자를 벤더끼리보다 일찍 지운다. Cyclone 기본값 (공지 8초, lease 10초)이면 공지 하나만 잃어도 데이터를 보내는 Cyclone을 지운다.
+  - 비용: 규격 문언보다 넓다. SPDP writer가 멈췄지만 다른 트래픽은 계속 보내는 참가자를 살아 있다고 본다.
+  - 버린 대안: 규격 문언대로 SPDP 공지만 새로 고치기. 위의 이른 만료 때문이다. 둘을 설정으로 고르기: 쓸 곳이 없다.
 - **공지 주기와 lease의 기본값은 정하지 않고 `SpdpConfig.resend_period`와 `ParticipantData.lease_duration`으로 받는다.** `ParticipantData::new`의 lease는 PID가 없을 때의 값 {100, 0} (Table 9.19)이다. 규격의 기본 주기는 30초 (Sec. 9.6.2.4). 참가자를 만드는 쪽 (chapter8 / 14)이 정한다. 비교를 위해 본문에 세 값을 나란히 둔다: 규격 30초 / 100초, Cyclone 8초 / 10초, Fast DDS 3초 / 20초.
 - **처음 보는 참가자에게 곧바로 유니캐스트로 한 번 공지한다 (Sec. 8.5.3.1의 선택 동작).** 메타트래픽 유니캐스트 로케이터로 보낸다. 주기 공지는 미리 정한 로케이터 (`announcement_locators`)로만 보낸다. 발견한 참가자를 목록에 더하는 것 (Sec. 8.5.3.1의 다른 선택)은 하지 않는다. 버린 대안: Cyclone처럼 1초 간격 4번 (재전송 정책이 늘어난다), Fast DDS처럼 주기마다 아는 참가자 모두에게 유니캐스트 (참가자 수만큼 트래픽이 는다. 멀티캐스트가 없는 환경은 chapter19).
 - **떠날 때는 Cyclone의 모양 (K 플래그, inlineQos PID_STATUS_INFO = D|U, 페이로드에 PID_PARTICIPANT_GUID 하나)으로 보낸다.** Sec. 9.6.3.2의 key만 싣는 DATA 정의를 그대로 따른다. 받을 때는 Fast DDS의 모양 (페이로드 없음, inlineQos PID_KEY_HASH)도 받는다. KeyHash는 GUID 16바이트 그대로다 (Sec. 9.6.4.8 Step 5.1: key 직렬화가 16바이트 이하). 버린 대안: KeyHash를 함께 싣기. 규격이 요구하지 않고 Cyclone도 싣지 않았다 (reliable-cyclone-pub 255).
@@ -57,6 +62,7 @@
 ## 확인할 것
 - **merge 작업 (chapter8 뒤)**: `discovery/chapter8_stand_in.rs`의 포트 공식, 기본 멀티캐스트 로케이터, `data_message`를 chapter8의 API로 바꾸고 파일을 지운다. 공지를 chapter8의 HistoryCache + StatelessWriter로 옮길지 정한다. 시각 타입을 chapter8과 맞춘다. 드라이버가 받은 메시지마다 `Spdp::renew_lease`를 부르게 한다.
 - **merge 작업**: Lab 9-4 (mdds 참가자와 Cyclone / Fast DDS가 서로 발견하고, 한쪽을 SIGKILL했을 때 lease로 지워지는지)를 실제로 돌리고 본문 5.2절의 "아직 실행하지 않았다" 표시를 실제 출력으로 바꾼다. 완료 기준의 "벤더 쪽 도구와 Wireshark에서 mdds 참가자가 보인다"는 이것으로 확인한다. 캡처는 스크립트로 만든다 (`captures/mdds-cyclone/` 등, captures.md).
+- **merge 작업**: chapter7 브랜치 (5442b9c)에서 `GuidPrefix`, `EntityId`, `Guid`, `VendorId`가 `PartialOrd, Ord`를 파생한다. `Spdp`의 참가자 표 key를 `[u8; 12]`에서 `GuidPrefix`로 바꾸고, 본문 4.2.6의 첫 항목 (`Ord`가 없다는 오류)을 지운다.
 - **merge 작업**: 스냅샷 `book/09-spdp/code/` 생성, 1.1절의 `cp` 명령 (`book/08-best-effort-udp/code`)의 실제 경로 확인.
 - mdds의 vendorId. OMG가 배정한 값이 없다. Sec. 9.4.4는 상호운용 적합성에 배정받은 vendorId를 요구하고, Sec. 9.3.1.5는 guidPrefix 앞 2바이트를 그 값으로 두라고 한다. 테스트는 VENDORID_UNKNOWN (0, 0)을 쓴다. 정할 곳은 참가자를 만드는 chapter8 / 14. 저자 결정이 필요하다.
 - Cyclone이 상대가 먼저 떠난 뒤 종료할 때 `DATA(p[UD])`를 보내지 않는 이유 (reliable-fastdds-pub, best-effort-fastdds-pub). 소스로 본 바로는 `ddsi_spdp_force_republish`가 멀티캐스트 로케이터 (만료되지 않는 live 로케이터)로도 보내야 한다. 보내는 쪽 큐를 비우기 전에 멈추는지 (`ddsi_xeventq_stop`이 `ddsi_init.c` 1785에서 먼저 불림) 등은 확인하지 못했다. Cyclone 쪽 트레이스 (`Tracing/Category=discovery`)를 켠 캡처로 확인한다. 본문은 관찰만 적었다.
@@ -73,5 +79,5 @@
 ## 진행 기록
 - 2026-11-17: chapter7 코드 (`dd0a21f`) 위에 브랜치 `chapter9-spdp`. chapter8과 병렬이라 포트와 메시지 감싸기는 대역 파일로 -> [확인할 것](#확인할-것)
 - 2026-11-17: 두 벤더의 SPDP 소스 확인 (주기, 응답, lease 갱신, 떠남, PID 처리) -> [확인한 것](#확인한-것-원문-2026-11-17)
-- 2026-11-17: lease는 어떤 메시지든 새로 고친다로 결정 (규격 문언보다 넓다. 두 벤더와 lease-expiry 캡처 근거) -> [결정](#결정)
+- 2026-11-17: lease는 어떤 메시지든 새로 고친다로 저자 결정 (두 벤더를 따름. 규격 문언보다 넓다는 것을 본문 3.6에 명시) -> [결정](#결정)
 - 2026-11-17: `duration`, `discovery` 구현과 골든 테스트, 본문 초안 -> [본문](../../book/09-spdp/README.md)
