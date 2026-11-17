@@ -48,7 +48,7 @@ Rust를 뺀 나머지의 설치와 설정은 chapter1에서 한다.
 | 5 | [DCPS 개념 모델](05-dcps-concepts/README.md) | [05-dcps-concepts](../docs-for-agent/notes/05-dcps-concepts.md) |
 | 6 | [CDR 직렬화](06-cdr/README.md) | [06-cdr](../docs-for-agent/notes/06-cdr.md) |
 | 7 | [RTPS 메시지](07-rtps-messages/README.md) | [07-rtps-messages](../docs-for-agent/notes/07-rtps-messages.md) |
-| 8 | Best-effort 전송과 UDP | [08-best-effort-udp](../docs-for-agent/notes/08-best-effort-udp.md) |
+| 8 | [Best-effort 전송과 UDP](08-best-effort-udp/README.md) | [08-best-effort-udp](../docs-for-agent/notes/08-best-effort-udp.md) |
 | 9 | 참가자 디스커버리 (SPDP) | [09-spdp](../docs-for-agent/notes/09-spdp.md) |
 | 10 | Reliable 프로토콜 | [10-reliable](../docs-for-agent/notes/10-reliable.md) |
 | 11 | 엔드포인트 디스커버리와 매칭 (SEDP): 첫 상호운용 | [11-sedp-matching](../docs-for-agent/notes/11-sedp-matching.md) |
@@ -138,12 +138,14 @@ chapter마다 다루는 소제목과, 뒤 chapter로 미루는 것을 적는다.
 - 미루는 것: 각 서브메시지를 언제 보내고 받으면 무엇을 하는가 (8, 10), 디스커버리 PID의 해석과 Duration (9, 11), inline QoS의 뜻 (13), 단편화 서브메시지 (15), HeaderExtension과 그룹 정보 (22)
 
 ### 8. Best-effort 전송과 UDP
-- 상호운용을 위한 행동 요구사항 (RTPS 8.4.2)
-- HistoryCache와 CacheChange
-- StatelessWriter와 best-effort reader
-- UDP 포트 공식, participantId, 멀티캐스트 가입
-- I/O-free core (`mdds-rtps`)와 UDP 드라이버 (`mdds`) 나누기
-- 미루는 것: 상대를 자동으로 찾기 (9, 이 chapter는 상대 주소를 직접 적는다), UDP 밖의 전송 (20)
+- 1 왜 필요한가: 메시지를 보내는 규칙 (행동 모듈), best-effort의 쓰임새와 대가, 그래도 지키는 순서
+- 2 캡처에서 보기: Lab 8-1 best-effort의 사용자 DATA (HEARTBEAT / ACKNACK 없음, readerId, INFO_DST, 받는 포트)
+- 3 규격 읽기: 상호운용을 위한 행동 요구사항 (RTPS 8.4.2), HistoryCache와 CacheChange, StatelessWriter와 ReaderLocator, best-effort reader (Stateless와 Stateful을 섞기), UDP 위의 RTPS (포트 공식, participantId, 멀티캐스트 포트 함께 쓰기)
+- 4 구현: I/O-free core (`mdds-rtps`)와 UDP 드라이버 (`mdds`) 나누기, Lab 8-2 프로토콜 코어, Lab 8-3 UDP 드라이버와 두 프로세스 (유니캐스트, 멀티캐스트)
+- 5 벤더와 맞춰 보기: Lab 8-4 캡처의 best-effort DATA를 reader에 넣기 (중복과 재정렬)
+- 6 두 벤더는 어떻게 하는가: best-effort writer / reader, 포트와 participantId, 소켓 옵션, SIGKILL 뒤의 IGMP leave
+- 7 스스로 확인하기
+- 미루는 것: 상대를 자동으로 찾기 (9, 11. 이 chapter는 상대 주소를 직접 적는다), reliable (10), inline QoS (11, 13), key 인스턴스와 HISTORY (13), 서브메시지 모으기와 단편화 (15), 유니캐스트 디스커버리 (19), UDP 밖의 전송 (20)
 
 ### 9. 참가자 디스커버리 (SPDP)
 - SPDPdiscoveredParticipantData와 PID
