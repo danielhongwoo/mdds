@@ -40,7 +40,7 @@ macro_rules! octet_array {
 /// 참가자를 가리키는 12바이트. 한 참가자의 모든 엔티티가 같은 값을 쓴다 (Sec. 9.3.1.1).
 ///
 /// 앞 2바이트는 벤더 ID와 같아야 한다 (Sec. 9.3.1.5).
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct GuidPrefix(pub [u8; 12]);
 
 impl GuidPrefix {
@@ -50,7 +50,7 @@ impl GuidPrefix {
 octet_array!(GuidPrefix, 12);
 
 /// 참가자 안에서 엔티티를 가리키는 4바이트: entityKey 3 + entityKind 1 (Sec. 9.3.1.2).
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EntityId(pub [u8; 4]);
 
 impl EntityId {
@@ -86,7 +86,7 @@ octet_array!(EntityId, 4);
 /// 엔티티의 전역 식별자: 참가자 12바이트 + 엔티티 4바이트 (Sec. 9.3.1.5).
 ///
 /// 서브메시지는 EntityId만 싣는다. 앞의 12바이트는 [`crate::Receiver`]의 상태에서 온다.
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Guid {
     pub prefix: GuidPrefix,
     pub entity_id: EntityId,
@@ -150,7 +150,7 @@ impl CdrDeserialize for ProtocolVersion {
 }
 
 /// 구현을 만든 벤더. OMG가 배정한다 (Sec. 8.3.3.1.3).
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct VendorId(pub [u8; 2]);
 
 impl VendorId {

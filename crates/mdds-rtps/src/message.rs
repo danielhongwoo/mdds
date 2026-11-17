@@ -447,27 +447,6 @@ mod tests {
     }
 
     #[test]
-    fn payload_is_padded_so_the_next_submessage_is_aligned() {
-        let payload = [0x00, 0x01, 0x00, 0x00, 0xaa];
-        let bytes = message_bytes(vec![
-            Submessage::Data(Data {
-                endianness: Endianness::Little,
-                non_standard_payload: false,
-                reader_id: EntityId::UNKNOWN,
-                writer_id: EntityId([0, 0, 1, 2]),
-                writer_sn: SequenceNumber(1),
-                inline_qos: None,
-                payload: Some(SerializedPayload::Data(&payload)),
-            }),
-            heartbeat(Endianness::Little),
-        ]);
-        // 고정 20 + 페이로드 5 + 0 채움 3 = 28
-        assert_eq!(bytes[22..24], [28, 0]);
-        assert_eq!(bytes[24 + 20..24 + 28], [0, 1, 0, 0, 0xaa, 0, 0, 0]);
-        assert_eq!(walk(&bytes), (2, None));
-    }
-
-    #[test]
     fn submessage_over_64k_must_be_last_and_gets_length_zero() {
         let payload = vec![0; 70_000];
         let big = Submessage::Data(Data {

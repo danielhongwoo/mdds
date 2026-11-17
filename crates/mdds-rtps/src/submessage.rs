@@ -40,6 +40,9 @@ pub enum SubmessageError {
     OctetsToInlineQos(u16),
     /// DATA의 inlineQos를 읽지 못했다.
     InlineQos(ParameterListError),
+    /// 쓸 때: 페이로드의 길이가 4의 배수가 아니다. 다음 서브메시지가 4바이트 경계에
+    /// 오지 않는다 (Sec. 9.4.1). 끝 패딩은 페이로드를 만드는 쪽이 넣는다.
+    UnalignedPayload { len: usize },
 }
 
 impl core::fmt::Display for SubmessageError {
@@ -51,6 +54,9 @@ impl core::fmt::Display for SubmessageError {
                 write!(f, "octetsToInlineQos {n} is smaller than 16")
             }
             SubmessageError::InlineQos(e) => write!(f, "invalid inlineQos: {e}"),
+            SubmessageError::UnalignedPayload { len } => {
+                write!(f, "payload length {len} is not a multiple of 4")
+            }
         }
     }
 }
@@ -233,6 +239,10 @@ impl<'a> Data<'a> {
             inline_qos.encode(w).map_err(SubmessageError::InlineQos)?;
         }
         if let Some(payload) = &self.payload {
+            let len = payload.bytes().len();
+            if !len.is_multiple_of(4) {
+                return Err(SubmessageError::UnalignedPayload { len });
+            }
             w.write_bytes(payload.bytes());
         }
         Ok(())
@@ -565,8 +575,10 @@ impl<'a> Submessage<'a> {
         }
     }
 
-    /// 내용 바이트 (헤더 제외). 해석하는 서브메시지는 4의 배수까지 0으로 채운다.
-    /// 다음 서브메시지가 메시지 시작 기준 4바이트 경계에 오게 하기 위해서다 (Sec. 9.4.1).
+    /// 내용 바이트 (헤더 제외). 구조체에 있는 것만 쓰고 바이트를 더하지 않는다.
+    ///
+    /// 서브메시지는 메시지 시작 기준 4바이트 경계에서 시작해야 한다 (Sec. 9.4.1). 고정 필드는
+    /// 모두 4의 배수라 저절로 맞고, 길이가 자유로운 DATA의 페이로드만 쓸 때 검사한다.
     pub fn encode_body(&self) -> Result<Vec<u8>, SubmessageError> {
         let mut w = CdrWriter::new(endianness_of(self.flags()), XcdrVersion::V1);
         match self {
@@ -580,7 +592,6 @@ impl<'a> Submessage<'a> {
             Submessage::Pad(pad) => w.write_bytes(&vec![0; usize::from(pad.len)]),
             Submessage::Unknown(unknown) => return Ok(unknown.body.to_vec()),
         }
-        w.align(4);
         Ok(w.into_bytes())
     }
 }
@@ -906,6 +917,22 @@ mod tests {
             })
         );
         assert_eq!(pad.encode_body().unwrap(), [0; 8]);
+        // 길이가 4의 배수가 아니어도 그대로 둔다 (fuzz가 찾은 경우).
+        let odd = Submessage::decode(id::PAD, 0x00, &[0xff; 26]).unwrap();
+        assert_eq!(round_trip(&odd).2.len(), 26);
+    }
+
+    #[test]
+    fn data_payload_that_is_not_a_multiple_of_four_is_read_but_not_written() {
+        let mut body = vec![0, 0, 16, 0];
+        body.extend_from_slice(&[0; 8]);
+        body.extend_from_slice(&[0, 0, 0, 0, 1, 0, 0, 0]);
+        body.extend_from_slice(&[0x00, 0x01, 0x00, 0x00, 0xaa]);
+        let data = Submessage::decode(id::DATA, 0x05, &body).unwrap();
+        assert_eq!(
+            data.encode_body(),
+            Err(SubmessageError::UnalignedPayload { len: 5 })
+        );
     }
 
     #[test]
