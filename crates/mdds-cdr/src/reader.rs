@@ -141,6 +141,15 @@ impl<'a> CdrReader<'a> {
         self.take(n)
     }
 
+    /// octet 배열 `[u8; N]`을 정렬 없이 읽는다. RTPS의 GuidPrefix (12), EntityId (4) 같은
+    /// 고정 길이 octet 배열에 쓴다.
+    pub fn read_array<const N: usize>(&mut self) -> Result<[u8; N], CdrError> {
+        Ok(self
+            .take(N)?
+            .try_into()
+            .expect("take는 요청한 길이를 돌려준다"))
+    }
+
     /// 문자열: u32 길이 (NUL 포함), UTF-8 바이트, NUL.
     ///
     /// 길이가 0이거나 마지막 바이트가 NUL이 아니면 `MissingNul`. 길이가 남은 바이트보다
@@ -326,6 +335,21 @@ mod tests {
                 offset: 4,
                 needed: 4,
                 remaining: 2
+            })
+        );
+    }
+
+    #[test]
+    fn read_array_takes_exactly_n_octets_without_alignment() {
+        let mut r = le(&[1, 2, 3, 4, 5]);
+        assert_eq!(r.read_u8(), Ok(1));
+        assert_eq!(r.read_array::<3>(), Ok([2, 3, 4]));
+        assert_eq!(
+            r.read_array::<2>(),
+            Err(CdrError::UnexpectedEnd {
+                offset: 4,
+                needed: 2,
+                remaining: 1
             })
         );
     }
