@@ -5,7 +5,7 @@
 mdds 예제 `shapes`를 mdds 컨테이너끼리 실행해 잡은 패킷과 로그다. 디스커버리가 없는 chapter8의 best-effort 전송이다. 받는 쪽 로케이터는 명령행에 직접 적는다. chapter8 Lab 8-3에서 독자가 만든 캡처와 비교하고, `crates/mdds-rtps/tests/best_effort.rs`가 정답 데이터로 쓴다.
 
 ## 공통 조건
-- 2026-11-17, Mac arm64의 OrbStack (Docker Engine 29.8.2, VM 커널 `7.2.12-orbstack`). 이 프로젝트의 기본 실행 호스트인 Docker Desktop이 아니다. 그 시점에 실행 중인 Docker 데몬이 OrbStack이었다. Docker Desktop에서는 다시 만들지 않았다. bridge `dds-net` 172.28.0.0/24.
+- 2026-11-17, Docker Desktop (Mac arm64. `docker info`: Server Version 29.9.3, Kernel Version 7.0.14-linuxkit). bridge `dds-net` 172.28.0.0/24.
 - 주소: mdds1 172.28.0.20, mdds2 172.28.0.21, mdds3 172.28.0.22. 모두 이미지 `mdds/tools` ([docker/tools/Dockerfile](../../docker/tools/Dockerfile))의 `shapes`를 실행한다. 이미지는 브랜치 `chapter8-best-effort-udp`의 `crates/`로 빌드했다.
 - `shapes`의 vendorId는 02 48 (OMG가 배정한 값이 아니다. chapter8 노트의 결정), 도메인 0, 사용자 유니캐스트 7411 + 2 * participantId, 사용자 멀티캐스트 239.255.0.1:7401. 발행은 10번, 100ms 간격이다.
 - 캡처는 mdds1의 `eth0`에서 `tcpdump "udp or igmp"`로 한다. mdds1이 보낸 IGMP는 loopback 복사본 때문에 두 번씩 잡힌다 ([cyclone-fastdds와 같다](../cyclone-fastdds/README.md#공통-조건)).
@@ -34,19 +34,19 @@ sequenceDiagram
     participant M1 as mdds1 (sub, .20)
     participant M2 as mdds2 (pub, .21)
 
-    Note left of M1: 0.00s, 1-4: IGMP join 239.255.0.1 (2번 x 복사본)
-    M2->>M1: 5 (1.59s) DATA seq 1, 7411 -> 7411
-    Note right of M2: 6 (1.60s), 11 (2.04s): IGMP join 239.255.0.1
-    loop 7-16: seq 2-10, 100ms 간격
+    Note left of M1: 0.00s, 0.14s, 1-4: IGMP join 239.255.0.1 (2번 x 복사본)
+    M2->>M1: 5 (1.64s) DATA seq 1, 7411 -> 7411
+    Note right of M2: 6 (1.65s), 10 (2.00s): IGMP join 239.255.0.1
+    loop 7-9, 11-16: seq 2-10, 100ms 간격
         M2->>M1: DATA
     end
-    Note right of M2: 17-18 (2.64s, 2.73s): IGMP leave
-    Note left of M1: 19-22 (6.06s, 6.47s): IGMP leave (구독자 종료)
+    Note right of M2: 17-18 (2.69s, 3.60s): IGMP leave
+    Note left of M1: 19-22 (6.04s, 6.47s): IGMP leave (구독자 종료)
 ```
 
 ### 질문
 - 구독자는 DATA를 받기만 하고 아무것도 보내지 않는다. -> chapter8
-- 발행자 (mdds2)도 239.255.0.1에 가입한다 (6, 11). 보내기만 하는 참가자도 가입해야 하나? -> chapter9
+- 발행자 (mdds2)도 239.255.0.1에 가입한다 (6, 10). 보내기만 하는 참가자도 가입해야 하나? -> chapter9
 - DATA 앞에 INFO_TS가 없다. 벤더는 붙였다 (best-effort-cyclone-pub). -> chapter13
 
 ## multicast
@@ -65,15 +65,15 @@ sequenceDiagram
     participant M3 as mdds3 (sub, .22)
     participant M2 as mdds2 (pub, .21)
 
-    Note left of M1: 0.00s, 1-4: IGMP join 239.255.0.1
-    Note over M3: 5-6 (1.18s, 1.54s): IGMP join 239.255.0.1
-    M2-->>M1: 7 (2.77s) DATA seq 1, 7411 -> 239.255.0.1:7401
-    loop 9-18: seq 2-10, 100ms 간격
+    Note left of M1: 0.00s, 0.20s, 1-4: IGMP join 239.255.0.1
+    Note over M3: 5-6 (1.24s, 1.73s): IGMP join 239.255.0.1
+    M2-->>M1: 7 (2.87s) DATA seq 1, 7411 -> 239.255.0.1:7401
+    loop 9-16, 18: seq 2-10, 100ms 간격
         M2-->>M1: DATA
     end
-    Note right of M2: 8, 11: IGMP join, 19-20 (3.80s, 4.39s): IGMP leave
-    Note left of M1: 21-24 (6.63s, 7.05s): IGMP leave
-    Note over M3: 25-26 (7.27s, 7.90s): IGMP leave
+    Note right of M2: 8, 17: IGMP join, 19-20 (4.03s, 4.62s): IGMP leave
+    Note left of M1: 21-24 (6.64s, 6.89s): IGMP leave
+    Note over M3: 25-26 (7.28s, 7.74s): IGMP leave
 ```
 
 - 같은 멀티캐스트 데이터그램 하나를 mdds1의 두 구독자와 mdds3의 구독자가 모두 받았다 (세 로그 모두 `accepted 10, lost 0`).

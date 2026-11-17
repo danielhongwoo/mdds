@@ -473,16 +473,16 @@ docker compose up -d --force-recreate mdds1 mdds2 mdds3
 
 4단계에서 구독자와 발행자는 서로 다른 컨테이너 (네트워크 스택이 따로다)에 있으므로 둘 다 participantId 0이고 7411을 쓴다. 아래는 저자가 실행한 출력이다. guidPrefix는 02 48 (vendorId), 컨테이너의 IPv4 주소, 컨테이너 안의 프로세스 ID, participantId 순서라 프로세스 ID 자리는 실행마다 다르다.
 ```
-participantId 0, guidPrefix 0248ac1c0014000000150000, unicast 172.28.0.20:7411, multicast 239.255.0.1:7401
-reader 0248ac1c0014000000150000:00000107
-seq 1 from 0248ac1c00150000000e0000:00000102: BLUE 0 0 [20]
-seq 2 from 0248ac1c00150000000e0000:00000102: BLUE 10 5 [20]
-seq 3 from 0248ac1c00150000000e0000:00000102: BLUE 20 10 [20]
+participantId 0, guidPrefix 0248ac1c0014000000080000, unicast 172.28.0.20:7411, multicast 239.255.0.1:7401
+reader 0248ac1c0014000000080000:00000107
+seq 1 from 0248ac1c0015000000080000:00000102: BLUE 0 0 [20]
+seq 2 from 0248ac1c0015000000080000:00000102: BLUE 10 5 [20]
+seq 3 from 0248ac1c0015000000080000:00000102: BLUE 20 10 [20]
 accepted 3, lost 0, old 0, not for this reader 0, ignored 0, malformed 0
 ```
 ```
-participantId 0, guidPrefix 0248ac1c00150000000e0000, unicast 172.28.0.21:7411, multicast 239.255.0.1:7401
-writer 0248ac1c00150000000e0000:00000102
+participantId 0, guidPrefix 0248ac1c0015000000080000, unicast 172.28.0.21:7411, multicast 239.255.0.1:7401
+writer 0248ac1c0015000000080000:00000102
 write seq 1: BLUE 0 0 [20]
 write seq 2: BLUE 10 5 [20]
 write seq 3: BLUE 20 10 [20]
@@ -493,11 +493,11 @@ write seq 3: BLUE 20 10 [20]
 ```
 발행자가 보낸 메시지 하나씩을 mdds1의 두 구독자와 mdds3의 구독자가 모두 받는다. mdds1의 둘째 구독자의 출력은 다음과 같다 (나머지 둘도 participantId, 유니캐스트 로케이터, guidPrefix만 다르다).
 ```
-participantId 1, guidPrefix 0248ac1c0014000000230001, unicast 172.28.0.20:7413, multicast 239.255.0.1:7401
-reader 0248ac1c0014000000230001:00000107
-seq 1 from 0248ac1c0015000000150000:00000102: BLUE 0 0 [20]
-seq 2 from 0248ac1c0015000000150000:00000102: BLUE 10 5 [20]
-seq 3 from 0248ac1c0015000000150000:00000102: BLUE 20 10 [20]
+participantId 1, guidPrefix 0248ac1c0014000000180001, unicast 172.28.0.20:7413, multicast 239.255.0.1:7401
+reader 0248ac1c0014000000180001:00000107
+seq 1 from 0248ac1c0015000000100000:00000102: BLUE 0 0 [20]
+seq 2 from 0248ac1c0015000000100000:00000102: BLUE 10 5 [20]
+seq 3 from 0248ac1c0015000000100000:00000102: BLUE 20 10 [20]
 accepted 3, lost 0, old 0, not for this reader 0, ignored 0, malformed 0
 ```
 6단계의 캡처에는 172.28.0.21의 7411에서 172.28.0.20의 7411로 가는 `DATA` 세 개와 IGMP가 있다. 구독자는 아무것도 보내지 않는다. 참고 캡처의 흐름은 [captures/mdds-mdds/README.md](../../captures/mdds-mdds/README.md)에 있다.
