@@ -304,12 +304,11 @@ impl CdrDeserialize for SequenceNumberSet {
         let offset = r.position();
         let num_bits = r.read_u32()?;
         if num_bits > Self::MAX_BITS {
-            // 워드 수를 정하는 값이라 믿고 읽으면 안 된다. CdrError에 맞는 변이가 없어
-            // "남은 바이트로는 읽을 수 없는 길이"로 알린다.
-            return Err(CdrError::UnexpectedEnd {
+            // 워드 수를 정하는 값이라 믿고 읽으면 안 된다. 워드를 읽기 전에 거부한다.
+            return Err(CdrError::BoundExceeded {
                 offset,
-                needed: (num_bits as usize).div_ceil(32).saturating_mul(4),
-                remaining: r.remaining(),
+                len: num_bits as usize,
+                bound: Self::MAX_BITS as usize,
             });
         }
         let mut set = SequenceNumberSet {
@@ -324,7 +323,10 @@ impl CdrDeserialize for SequenceNumberSet {
     }
 }
 
-/// 시각. NTP 형식으로 초와 2^-32초 단위의 분수다 (Sec. 9.3.2.2).
+/// writer / reader가 HEARTBEAT, ACKNACK을 보낼 때마다 올리는 순번 (Sec. 9.3.2.1, 9.4.2.13).
+pub type Count = i32;
+
+/// 시각. NTP처럼 초와 2^-32초 단위의 분수로 나타낸다 (Sec. 9.3.2.2).
 ///
 /// Sec. 9.3.2.1의 IDL은 seconds를 unsigned long으로, Sec. 9.4.2.9의 그림은 long으로 적는다.
 /// 비트는 같으므로 IDL을 따라 u32로 둔다.
@@ -535,10 +537,20 @@ mod tests {
         let mut wire = vec![0, 0, 0, 0, 0, 0, 0, 1];
         wire.extend_from_slice(&257u32.to_be_bytes());
         wire.extend_from_slice(&[0xff; 36]);
-        assert!(from_bytes::<SequenceNumberSet>(&wire, Endianness::Big).is_err());
+        assert_eq!(
+            from_bytes::<SequenceNumberSet>(&wire, Endianness::Big),
+            Err(CdrError::BoundExceeded {
+                offset: 8,
+                len: 257,
+                bound: 256
+            })
+        );
         // numBits가 터무니없이 커도 그만큼 할당하거나 읽지 않는다.
         wire[8..12].copy_from_slice(&u32::MAX.to_be_bytes());
-        assert!(from_bytes::<SequenceNumberSet>(&wire, Endianness::Big).is_err());
+        assert!(matches!(
+            from_bytes::<SequenceNumberSet>(&wire, Endianness::Big),
+            Err(CdrError::BoundExceeded { .. })
+        ));
     }
 
     #[test]

@@ -19,10 +19,10 @@ pub use message::{Header, Message, MessageError, Submessages};
 pub use parameter::{Parameter, ParameterId, ParameterList, ParameterListError};
 pub use receiver::Receiver;
 pub use submessage::{
-    AckNack, Count, Data, Gap, Heartbeat, InfoDestination, InfoSource, InfoTimestamp, Pad,
+    AckNack, Data, Gap, Heartbeat, InfoDestination, InfoSource, InfoTimestamp, Pad,
     SerializedPayload, Submessage, SubmessageError, SubmessageHeader, Unknown,
 };
 pub use types::{
-    EntityId, Guid, GuidPrefix, Locator, ProtocolVersion, SequenceNumber, SequenceNumberSet, Time,
-    VendorId,
+    Count, EntityId, Guid, GuidPrefix, Locator, ProtocolVersion, SequenceNumber, SequenceNumberSet,
+    Time, VendorId,
 };

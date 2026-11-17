@@ -7,7 +7,7 @@ use mdds_cdr::{CdrError, CdrReader, CdrWriter, Endianness, XcdrVersion};
 
 use crate::parameter::{ParameterList, ParameterListError};
 use crate::types::{
-    EntityId, GuidPrefix, ProtocolVersion, SequenceNumber, SequenceNumberSet, Time, VendorId,
+    Count, EntityId, GuidPrefix, ProtocolVersion, SequenceNumber, SequenceNumberSet, Time, VendorId,
 };
 
 /// 서브메시지 종류 (Sec. 9.4.5.1.1). 0x80 ~ 0xff는 벤더 전용이다.
@@ -25,15 +25,12 @@ pub mod id {
 /// 모든 서브메시지의 flags 최하위 비트. 1이면 리틀 엔디안 (Sec. 9.4.5.1.2).
 const FLAG_ENDIANNESS: u8 = 0x01;
 
-/// writer / reader가 자주 주고받는 횟수 값. HEARTBEAT와 ACKNACK의 count (Sec. 9.4.2.13).
-pub type Count = i32;
-
 /// 서브메시지 하나의 내용을 읽다 난 오류.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SubmessageError {
-    /// 내용이 고정 필드보다 짧거나 (Sec. 8.3.8의 "submessageLength is too small"),
-    /// SequenceNumberSet의 numBits가 256을 넘는다.
-    Truncated(CdrError),
+    /// 내용의 필드를 읽지 못했다. 내용이 고정 필드보다 짧거나 (Sec. 8.3.8의
+    /// "submessageLength is too small"), SequenceNumberSet의 numBits가 256을 넘는다.
+    Element(CdrError),
     /// DATA의 D와 K 플래그가 함께 있다 (Sec. 9.4.5.4.1).
     DataAndKeyFlags,
     /// DATA의 octetsToInlineQos가 그 뒤 고정 필드 (16바이트)보다 작다.
@@ -48,7 +45,7 @@ pub enum SubmessageError {
 impl core::fmt::Display for SubmessageError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
-            SubmessageError::Truncated(e) => write!(f, "submessage is too short: {e}"),
+            SubmessageError::Element(e) => write!(f, "cannot read a submessage element: {e}"),
             SubmessageError::DataAndKeyFlags => write!(f, "DATA has both D and K flags"),
             SubmessageError::OctetsToInlineQos(n) => {
                 write!(f, "octetsToInlineQos {n} is smaller than 16")
@@ -65,7 +62,7 @@ impl std::error::Error for SubmessageError {}
 
 impl From<CdrError> for SubmessageError {
     fn from(e: CdrError) -> Self {
-        SubmessageError::Truncated(e)
+        SubmessageError::Element(e)
     }
 }
 
@@ -840,7 +837,7 @@ mod tests {
         body[2] = 200;
         assert!(matches!(
             Submessage::decode(id::DATA, 0x01, &body),
-            Err(SubmessageError::Truncated(_))
+            Err(SubmessageError::Element(_))
         ));
         body[2] = 16;
         assert!(matches!(
@@ -849,7 +846,7 @@ mod tests {
         ));
         assert!(matches!(
             Submessage::decode(id::DATA, 0x01, &body[..19]),
-            Err(SubmessageError::Truncated(_))
+            Err(SubmessageError::Element(_))
         ));
     }
 

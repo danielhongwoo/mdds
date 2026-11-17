@@ -1,6 +1,7 @@
 //! 캡처의 RTPS 메시지 전부를 읽고 다시 써서 같은 바이트가 되는지 본다 (chapter7 Lab 7-3).
 //!
 //! 입력은 `captures/cyclone-fastdds/`의 참고 캡처다. 프레임 번호는 Wireshark의 번호와 같다.
+//! Lab 7-1의 세 프레임을 필드 하나씩 확인하는 테스트는 `frames.rs`에 있다.
 
 mod common;
 
@@ -10,8 +11,8 @@ use std::net::Ipv4Addr;
 use common::{Datagram, ShapeType, frame, read_capture};
 use mdds_cdr::{EncapsulationHeader, Endianness, RepresentationId, from_payload};
 use mdds_rtps::{
-    Data, EntityId, GuidPrefix, Locator, Message, ParameterId, ParameterList, ProtocolVersion,
-    Receiver, SequenceNumber, SerializedPayload, Submessage, Unknown, VendorId,
+    Data, EntityId, Locator, Message, ParameterId, ParameterList, ProtocolVersion, SequenceNumber,
+    SerializedPayload, Submessage, Unknown, VendorId,
 };
 
 /// 캡처 이름과 그 안의 RTPS 메시지 수 (`tshark -r <캡처> -Y rtps | wc -l`).
@@ -193,48 +194,6 @@ fn user_data_from_fastdds_carries_info_dst_and_a_key_hash() {
         panic!("D 플래그가 있어야 한다");
     };
     assert_eq!(from_payload::<ShapeType>(payload), Ok(blue(194, 66)));
-}
-
-#[test]
-fn receiver_state_follows_info_dst_and_info_ts() {
-    let cyclone = GuidPrefix([
-        0x01, 0x10, 0x97, 0xe1, 0xa9, 0x49, 0xf1, 0x82, 0x8e, 0x72, 0xca, 0x97,
-    ]);
-    let somebody_else = GuidPrefix([0xee; 12]);
-    let capture = read_capture("reliable-fastdds-pub");
-    let datagram = frame(&capture, 32);
-
-    // 받는 참가자가 누구든 INFO_DST 뒤에는 목적지가 Cyclone의 참가자다.
-    for local in [cyclone, somebody_else] {
-        let (header, submessages) = Message::parse(&datagram.payload).unwrap();
-        let mut receiver = Receiver::new(&header, local);
-        assert_eq!(receiver.dest_guid_prefix, local);
-        for submessage in submessages {
-            let submessage = submessage.unwrap();
-            receiver.apply(&submessage);
-            if let Submessage::Data(data) = &submessage {
-                assert_eq!(receiver.dest_guid_prefix, cyclone);
-                assert_eq!(receiver.is_for_local_participant(), local == cyclone);
-                assert_eq!(
-                    format!("{:?}", receiver.source_guid(data.writer_id)),
-                    "010fa785e101e69400000000:00000102"
-                );
-                // Wireshark: Oct 28, 2026 15:19:38.683235218 UTC
-                let timestamp = receiver.timestamp.unwrap();
-                assert_eq!(timestamp.seconds, 1_793_200_778);
-                assert_eq!(timestamp.subsec_nanos(), 683_235_218);
-            }
-        }
-    }
-
-    // Cyclone은 INFO_DST를 붙이지 않는다. 목적지는 처음 값, 곧 받은 참가자다.
-    let capture = read_capture("reliable-cyclone-pub");
-    let (header, submessages) = Message::parse(&frame(&capture, 50).payload).unwrap();
-    let mut receiver = Receiver::new(&header, somebody_else);
-    for submessage in submessages {
-        receiver.apply(&submessage.unwrap());
-    }
-    assert!(receiver.is_for_local_participant());
 }
 
 #[test]

@@ -69,6 +69,14 @@ pub enum CdrError {
     StringContainsNul,
     /// 길이나 원소 수가 u32를 넘는다.
     LengthOverflow,
+    /// 읽은 길이가 그 타입이 허용하는 상한을 넘는다 (예: `sequence<long, 8>`의 9번째 원소).
+    /// mdds-cdr의 읽기 함수는 상한을 모르므로 이 오류를 내지 않는다. 상한을 아는
+    /// [`CdrDeserialize`] 구현이 낸다 (chapter7의 SequenceNumberSet).
+    BoundExceeded {
+        offset: usize,
+        len: usize,
+        bound: usize,
+    },
     /// 캡슐화 식별자를 이 crate가 아직 해석하지 못한다.
     UnsupportedRepresentation(RepresentationId),
     /// options의 끝 패딩 수가 데이터 길이보다 크다.
@@ -100,6 +108,12 @@ impl core::fmt::Display for CdrError {
             }
             CdrError::StringContainsNul => write!(f, "string contains an interior NUL"),
             CdrError::LengthOverflow => write!(f, "length does not fit in u32"),
+            CdrError::BoundExceeded { offset, len, bound } => {
+                write!(
+                    f,
+                    "length {len} at offset {offset} exceeds the bound {bound}"
+                )
+            }
             CdrError::UnsupportedRepresentation(RepresentationId([hi, lo])) => {
                 write!(
                     f,
