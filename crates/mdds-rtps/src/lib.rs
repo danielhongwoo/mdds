@@ -7,17 +7,28 @@
 //! - [`types`]: GUID, SequenceNumber, SequenceNumberSet, Time, Locator (chapter7).
 //! - [`message`], [`submessage`], [`parameter`]: 메시지를 읽고 쓰기 (chapter7).
 //! - [`receiver`]: 메시지 하나를 읽는 동안의 상태 (chapter7).
+//! - [`history`]: HistoryCache와 CacheChange (chapter8).
+//! - [`stateless_writer`], [`best_effort_reader`]: best-effort로 보내고 받기 (chapter8).
+//! - [`port`]: UDP 포트 공식과 기본 멀티캐스트 주소 (chapter8).
 
+pub mod best_effort_reader;
+pub mod history;
 pub mod message;
 pub mod parameter;
+pub mod port;
 pub mod qos;
 pub mod receiver;
+pub mod stateless_writer;
 pub mod submessage;
 pub mod types;
 
+pub use best_effort_reader::{BestEffortReader, DataOutcome};
+pub use history::{CacheChange, ChangeKind, HistoryCache};
 pub use message::{Header, Message, MessageError, Submessages};
 pub use parameter::{Parameter, ParameterId, ParameterList, ParameterListError};
+pub use port::{DEFAULT_MULTICAST_ADDRESS, PortMapping};
 pub use receiver::Receiver;
+pub use stateless_writer::{MDDS_VENDOR_ID, OutgoingMessage, ReaderLocator, StatelessWriter};
 pub use submessage::{
     AckNack, Data, Gap, Heartbeat, InfoDestination, InfoSource, InfoTimestamp, Pad,
     SerializedPayload, Submessage, SubmessageError, SubmessageHeader, Unknown,
