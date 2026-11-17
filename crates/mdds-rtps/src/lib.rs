@@ -12,6 +12,7 @@
 //! - [`port`]: UDP 포트 공식과 기본 멀티캐스트 주소 (chapter8).
 //! - [`duration`]: 와이어의 Duration_t (chapter9).
 //! - [`discovery`]: 참가자 디스커버리 SPDP (chapter9).
+//! - [`reliable`]: reliable writer와 reader의 상태 머신 (chapter10).
 
 pub mod best_effort_reader;
 pub mod discovery;
@@ -22,6 +23,7 @@ pub mod parameter;
 pub mod port;
 pub mod qos;
 pub mod receiver;
+pub mod reliable;
 pub mod stateless_writer;
 pub mod submessage;
 pub mod types;
