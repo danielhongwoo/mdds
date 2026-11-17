@@ -10,8 +10,12 @@
 //! - [`history`]: HistoryCache와 CacheChange (chapter8).
 //! - [`stateless_writer`], [`best_effort_reader`]: best-effort로 보내고 받기 (chapter8).
 //! - [`port`]: UDP 포트 공식과 기본 멀티캐스트 주소 (chapter8).
+//! - [`duration`]: 와이어의 Duration_t (chapter9).
+//! - [`discovery`]: 참가자 디스커버리 SPDP (chapter9).
 
 pub mod best_effort_reader;
+pub mod discovery;
+pub mod duration;
 pub mod history;
 pub mod message;
 pub mod parameter;

@@ -55,6 +55,26 @@ fn read_capture_in(dir: &str, name: &str) -> Vec<Datagram> {
     read_pcap(&bytes)
 }
 
+/// `captures/cyclone-fastdds/<name>.pcap`의 프레임마다 캡처 시작부터 흐른 시간
+/// (Wireshark의 `frame.time_relative`). 인덱스 0이 프레임 1이다 (chapter9에서 더함).
+pub fn read_capture_times(name: &str) -> Vec<std::time::Duration> {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../captures/cyclone-fastdds")
+        .join(format!("{name}.pcap"));
+    let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    // pcap 레코드 헤더: ts_sec 4, ts_usec 4, incl_len 4, orig_len 4 (마이크로초 해상도)
+    let mut times = Vec::new();
+    let mut pos = 24;
+    while pos < bytes.len() {
+        let at = std::time::Duration::from_secs(u64::from(u32_le(&bytes[pos..])))
+            + std::time::Duration::from_micros(u64::from(u32_le(&bytes[pos + 4..])));
+        times.push(at);
+        pos += 16 + u32_le(&bytes[pos + 8..]) as usize;
+    }
+    let start = times[0];
+    times.into_iter().map(|t| t - start).collect()
+}
+
 /// 캡처에서 프레임 번호가 `frame`인 데이터그램.
 pub fn frame(datagrams: &[Datagram], frame: usize) -> &Datagram {
     datagrams
