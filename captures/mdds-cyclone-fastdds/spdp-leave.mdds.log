@@ -1,0 +1,4 @@
+participantId 0, guidPrefix 0248ac1c0014000000310000, metatraffic 172.28.0.20:7410, lease 10s
+  2.168s discovered 0110dcc0db173dc55950a223 vendor 0110, lease 10s, metatraffic [172.28.0.10:43158]
+  2.269s discovered 010fa7852200695400000000 vendor 010f, lease 20s, metatraffic [172.28.0.11:7410]
+ 20.002s leaving, 2 participant(s) known

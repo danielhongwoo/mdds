@@ -1,6 +1,6 @@
 # 9. 참가자 디스커버리 (SPDP)
 
-[목차](../README.md) | 이전: 8 Best-effort 전송과 UDP | 다음: 10 Reliable 프로토콜
+[목차](../README.md) | 이전: [8 Best-effort 전송과 UDP](../08-best-effort-udp/README.md) | 다음: 10 Reliable 프로토콜
 
 chapter3에서 두 벤더가 처음 만나는 장면을 보았다. 나중에 시작한 쪽이 멀티캐스트로 `DATA(p)`를 보내자, 먼저 시작해 있던 쪽이 그것을 받자마자 자기 `DATA(p)`를 유니캐스트로 돌려보냈다. chapter7에서는 그 DATA를 서브메시지와 ParameterList로 나누어 읽었다. 이 chapter는 그 안의 내용, 곧 참가자가 자기를 알리는 정보 (SPDPdiscoveredParticipantData)와 그것을 주고받는 규칙 [SPDP](../glossary.md#프로토콜) (Simple Participant Discovery Protocol)를 다룬다. 캡처의 `DATA(p)`를 파라미터 하나씩 읽고, 규격에서 각 파라미터와 lease 규칙을 확인한 뒤, 같은 정보를 쓰고 읽으며 참가자 목록을 유지하는 코드를 `mdds-rtps`에 쓴다.
 
@@ -22,7 +22,7 @@ chapter8의 `my-code/`에 이어서 쓴다. chapter8을 건너뛰었으면 프�
 ```bash
 cp -R book/08-best-effort-udp/code my-code
 ```
-이 chapter는 `my-code/crates/mdds-rtps/src/`에 파일 `duration.rs`와 디렉터리 `discovery/`를 새로 만든다. 명령은 `my-code/`에서 실행한다 (`cd my-code`). 완성 코드는 이 chapter의 `code/`에 있고, 자기 코드와 견줄 때는 프로젝트 디렉터리에서 diff한다.
+이 chapter는 `my-code/crates/mdds-rtps/src/`에 파일 `duration.rs`와 디렉터리 `discovery/`를, `my-code/crates/mdds-rtps/tests/`에 캡처 기반 테스트 하나를 새로 만들고, Lab 9-4에서 `my-code/crates/mdds/`의 드라이버를 고치고 예제 `spdp`를 더한다. 명령은 `my-code/`에서 실행한다 (`cd my-code`). 완성 코드는 이 chapter의 `code/`에 있고, 자기 코드와 견줄 때는 프로젝트 디렉터리에서 diff한다.
 ```bash
 diff -r my-code/crates book/09-spdp/code/crates
 ```
@@ -239,7 +239,7 @@ Fast DDS 263은 페이로드가 없고 inlineQos의 PID_KEY_HASH로 누구인지
 | `discovery::participant_data` | PID 상수, `BuiltinEndpointSet`, `ParticipantData` (SPDPdiscoveredParticipantData)를 ParameterList와 오가기 |
 | `discovery::spdp` | `Spdp`: 주기 공지, 받은 공지로 참가자 목록 갱신, lease 만료, 떠남 |
 
-`Spdp`는 시각을 스스로 재지 않는다. 바깥의 드라이버 (chapter8의 UDP 드라이버)가 입력을 넘기고 출력을 가져간다.
+`Spdp`는 시각을 스스로 재지 않는다. 바깥의 드라이버 (chapter8의 UDP 드라이버)가 입력을 넘기고 출력을 가져간다. 드라이버에 연결하는 것은 Lab 9-4에서 한다.
 
 | 방향 | 메서드 | 뜻 |
 |---|---|---|
@@ -310,7 +310,7 @@ Fast DDS 263은 페이로드가 없고 inlineQos의 PID_KEY_HASH로 누구인지
    ```
    쓰기는 파라미터마다 새 `CdrWriter`로 값을 쓰고 4의 배수까지 0을 채운다. 순서는 Table 8.78을 따르고, 기본값과 같은 선택 파라미터 (domainTag가 빈 문자열, expectsInlineQos가 false 등)는 쓰지 않는다. 페이로드는 `PL_CDR_LE` 또는 `PL_CDR_BE` 헤더 뒤에 chapter7의 `ParameterList::encode`로 쓴다.
 3. `discovery/spdp.rs`에 `SpdpSample::from_data`를 쓴다. inlineQos의 PID_STATUS_INFO에 D나 U가 있으면 떠남이고, 누구인지는 페이로드의 PID_PARTICIPANT_GUID에서, 없으면 PID_KEY_HASH에서 꺼낸다. 아니면 페이로드를 `ParticipantData`로 읽는다.
-4. 같은 파일에 `Spdp`를 쓴다. 참가자 목록은 `BTreeMap`이고, 항목마다 받은 정보와 마지막으로 새로 고친 시각을 둔다. lease 만료 시각은 그 둘에서 계산한다.
+4. 같은 파일에 `Spdp`를 쓴다. 참가자 목록은 `GuidPrefix`를 key로 하는 `BTreeMap`이고 (chapter7에서 `GuidPrefix`에 `Ord`를 붙였다), 항목마다 받은 정보와 마지막으로 새로 고친 시각을 둔다. lease 만료 시각은 그 둘에서 계산한다.
    `code/crates/mdds-rtps/src/discovery/spdp.rs`
    ```rust
    pub fn handle_timeout(&mut self, now: Duration) -> Vec<SpdpEvent> {
@@ -358,7 +358,6 @@ assert_eq!(a.next_timeout(), secs(11));
 
 #### 4.2.6 실패하면
 
-- `GuidPrefix`를 `BTreeMap`의 key로 쓰면 `Ord`가 없다는 오류가 난다. chapter7의 타입을 고치지 않고 `guid_prefix.0` ([u8; 12])을 key로 쓴다.
 - 모르는 PID 테스트에 0x7fff 같은 값을 쓰면 must-understand 비트 (0x4000)가 있어 건너뛰지 않고 오류가 난다. 비트를 확인한다.
 - 받은 공지를 다시 써서 비교하는 테스트가 엔디안 때문에 어긋나면, 파라미터 값을 읽을 때 페이로드 헤더가 알려 준 엔디안 (`ParameterList::from_payload`가 돌려준다)을 썼는지 본다.
 
@@ -415,12 +414,138 @@ Lab 9-2를 마친 `my-code/`에서 `crates/mdds-rtps/tests/spdp_captures.rs`를 
 - 2단계에서 PID_PARTICIPANT_LEASE_DURATION만 다르면 seconds와 fraction의 순서, PID_BUILTIN_ENDPOINT_SET만 다르면 엔디안을 본다.
 - 4단계의 시각이 마이크로초 단위로 다르면 pcap의 ts_usec를 나노초로 읽었는지 본다. 이 캡처는 마이크로초 해상도의 pcap이다.
 
-### 5.2 Lab 9-4: 벤더와 서로 발견하기
+### 5.2 Lab 9-4: 드라이버에 연결하고 벤더와 서로 발견하기
 
-**이 lab은 아직 실행하지 않았다.** chapter8의 UDP 드라이버에 `Spdp`를 연결한 뒤에 절차와 기대 결과를 실제 출력으로 채운다. 목표는 다음과 같다.
-- mdds 참가자를 Cyclone, Fast DDS의 shape_main과 같은 도메인에서 실행하고, 서로 상대를 발견하는지 본다. Wireshark에서 mdds의 SPDP DATA가 해석되고, mdds의 참가자 목록에 두 벤더가 나타나야 한다.
-- 벤더 쪽 프로세스를 SIGKILL로 강제 종료하고, mdds가 lease 만료로 지우는 시각을 캡처의 마지막 메시지 시각과 비교한다.
-- mdds를 정상 종료해 벤더 쪽이 mdds를 곧바로 지우는지 본다.
+#### 5.2.1 목표
+
+`Spdp`를 chapter8의 UDP 드라이버와 `Participant`에 연결하고, mdds 참가자를 Cyclone, Fast DDS의 shape_main과 같은 도메인에서 실행한다. 서로 상대를 발견하는지, 떠난다고 알린 참가자와 강제 종료된 참가자를 각각 언제 지우는지 본다.
+
+#### 5.2.2 준비
+
+Lab 9-3을 마친 `my-code/`다. 벤더 컨테이너 `cyclone`, `fastdds` (chapter1)와 mdds 컨테이너 `mdds1` (chapter8 4.3.2)을 쓴다. 엔드포인트 디스커버리 (SEDP, chapter11)가 없으므로 mdds와 벤더 사이에 사용자 데이터는 오가지 않는다. 이 lab에서 보는 것은 참가자 목록뿐이다.
+
+#### 5.2.3 절차
+
+1. `crates/mdds/src/udp.rs`에 메타트래픽 소켓 둘을 더한다. SPDP 유니캐스트 포트 (3.8절의 d1)는 사용자 유니캐스트 포트와 같은 participantId의 것이어야 하므로 둘을 함께 bind하고, 하나라도 쓰이고 있으면 다음 participantId로 넘어간다. SPDP 멀티캐스트 포트 (d0)는 사용자 멀티캐스트 포트처럼 재사용 옵션을 걸고 그룹에 가입한다 (chapter8 3.5절).
+   `code/crates/mdds/src/udp.rs`
+   ```rust
+   let user = match bind_exclusive(user_port) {
+       Ok(socket) => socket,
+       Err(e) if e.kind() == io::ErrorKind::AddrInUse => continue,
+       Err(e) => return Err(e),
+   };
+   match bind_exclusive(metatraffic_port) {
+       Ok(metatraffic) => return Ok(BoundUnicast { participant_id, /* ... */ }),
+       Err(e) if e.kind() == io::ErrorKind::AddrInUse => continue,
+       Err(e) => return Err(e),
+   }
+   ```
+2. `crates/mdds/src/participant.rs`의 `Participant`가 `Spdp`를 가진다.
+   - 공지 내용: guidPrefix, vendorId `02 48`, 도메인, 메타트래픽 유니캐스트 / 멀티캐스트 로케이터, 사용자 유니캐스트 / 멀티캐스트 로케이터, BuiltinEndpointSet (SPDP의 두 엔드포인트뿐), lease. 설정은 `DiscoveryConfig`로 받는다: lease 10초, 공지 주기 3초, 기본 멀티캐스트 로케이터 말고도 공지를 보낼 유니캐스트 로케이터 `initial_peers` (기본은 없음).
+   - 스레드를 더하지 않는다. `take`, `write`와 새 메서드 `run_for`가 부르는 `process_pending`이 도착한 데이터그램을 처리하고, `next_timeout()`이 지났으면 `handle_timeout`을 부르고, `poll_transmit`의 메시지를 보낸다. 데이터그램을 기다릴 때는 응용이 준 시한과 `next_timeout()` 가운데 이른 시각까지만 기다린다.
+   - 받은 메시지마다 SPDP writer의 DATA를 `handle_data`에 넘기고, 메시지를 보낸 참가자의 lease를 `renew_lease`로 새로 고친다 (3.6절).
+   - 목적지 로케이터가 UDPv4가 아니면 건너뛴다. Fast DDS는 기본 유니캐스트 로케이터에 kind 0x13 로케이터도 싣는다 (캡처).
+   - 참가자를 버릴 때 (`Drop`) `leave()`가 만든 떠남 DATA를 보낸다.
+
+   `code/crates/mdds/src/participant.rs`
+   ```rust
+   for submessage in submessages {
+       let Ok(submessage) = submessage else {
+           break;
+       };
+       receiver.apply(&submessage);
+       if let Submessage::Data(data) = &submessage
+           && data.writer_id == EntityId::SPDP_BUILTIN_PARTICIPANT_ANNOUNCER
+       {
+           let source = receiver.source_guid(data.writer_id).prefix;
+           // 자기 공지 (multicast loopback), 다른 도메인 등은 오류로 오고 무시한다.
+           if let Ok(Some(event)) = self.spdp.handle_data(source, data, now) {
+               self.events.push_back(event);
+           }
+       }
+   }
+   self.spdp.renew_lease(&header.guid_prefix, now);
+   ```
+3. `crates/mdds-rtps/src/best_effort_reader.rs`에서 내장 writer (entityKind의 상위 2비트가 11. Sec. 9.3.1.2)의 DATA는 `NotForThisReader`로 넘긴다. Cyclone은 멀티캐스트 SPDP DATA를 readerId ENTITYID_UNKNOWN으로 보내므로 (캡처), readerId만 보는 chapter8의 reader는 그 DATA를 사용자 샘플로 받는다. 사용자 reader와 짝지어지는 것은 사용자 writer뿐이다.
+
+   | 테스트 | 확인하는 것 |
+   |---|---|
+   | `data_from_a_builtin_writer_is_not_taken` (`mdds-rtps`) | readerId UNKNOWN인 SPDP DATA는 `NotForThisReader` |
+   | `participant_id_is_skipped_when_its_metatraffic_port_is_taken` (`mdds`) | participantId 0의 SPDP 유니캐스트 포트만 쓰이고 있어도 participantId 1이 된다 |
+   | `second_participant_on_the_same_host_gets_the_next_participant_id` (`mdds`, chapter8에서 늘림) | 메타트래픽 포트도 participantId마다 2씩 커진다 |
+   | `participants_discover_each_other_and_see_the_other_leave` (`mdds`) | 참가자 둘이 서로 발견하고, 하나를 버리면 다른 쪽이 `Removed { Left }`를 낸다 |
+
+   마지막 테스트는 루프백에서 멀티캐스트 대신 `initial_peers`로 participantId 0, 1의 메타트래픽 유니캐스트 포트에 공지한다. 루프백의 멀티캐스트는 운영체제마다 다르기 때문이다 (Linux의 `lo`에는 MULTICAST 플래그가 없다. chapter8 저자 노트).
+4. 예제 `crates/mdds/examples/spdp.rs`를 쓴다. 엔드포인트 없이 참가자 하나를 실행하고 발견, 갱신, 지움을 시각과 함께 출력한다. `--seconds`가 지나면 정상 종료하며 떠남을 알린다. 옵션은 `cargo run -p mdds --example spdp -- --help`로 본다.
+5. `my-code/`에서 검사를 실행한 뒤, `docker/`에서 이미지를 다시 빌드하고 컨테이너를 시작한다.
+   ```bash
+   cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
+   cd ../docker
+   docker compose build --build-arg WORKSPACE=my-code tools
+   docker compose up -d --force-recreate cyclone fastdds mdds1
+   ```
+6. 떠남. 터미널 셋을 쓰고 모두 `docker/`에서 실행한다. mdds를 먼저 시작하고, 2초 안에 두 벤더를 시작한다. Cyclone은 discovery 트레이스를 활성화하고 출력을 파일로 보낸다 (`my-` 파일은 커밋되지 않는다). mdds가 20초 뒤 끝나면 8초쯤 기다린 뒤 터미널 2, 3을 Ctrl+C로 끝낸다.
+   ```bash
+   # 터미널 1
+   docker compose exec mdds1 spdp --interface 172.28.0.20 --seconds 20
+   # 터미널 2
+   docker compose exec -e CYCLONEDDS_URI='<Tracing><Category>discovery</Category><OutputFile>stdout</OutputFile></Tracing>' cyclone sh -c 'exec cyclone_shape -S -d 0 -t Square -x 1 > /captures/mdds-cyclone-fastdds/my-cyclone.log'
+   # 터미널 3
+   docker compose exec fastdds fastdds_shape -P -d 0 -t Square -c BLUE -x 1 --write-period 100
+   ```
+   끝난 뒤 프로젝트 디렉터리에서 Cyclone 트레이스의 mdds 줄을 찾는다. Cyclone은 guidPrefix를 32비트씩 앞의 0을 빼고 적으므로 mdds1의 참가자는 `248ac1c:14`로 시작한다.
+   ```bash
+   grep "SPDP ST.* 248ac1c:14" captures/mdds-cyclone-fastdds/my-cyclone.log
+   ```
+7. lease. 6단계와 같이 시작하되 터미널 1의 `--seconds`를 60으로 한다. 벤더를 시작하고 약 10초 뒤 Cyclone을, 터미널 1에 `removed`가 나온 뒤 mdds를 SIGKILL로 강제 종료한다. 강제 종료는 떠남을 알릴 기회가 없다. 15초쯤 더 기다린 뒤 터미널 3을 끝낸다.
+   ```bash
+   docker compose exec cyclone pkill -KILL -x cyclone_shape
+   docker compose exec mdds1 pkill -KILL -x spdp
+   ```
+
+참고 캡처 [`spdp-leave`](../../captures/mdds-cyclone-fastdds/README.md#spdp-leave)와 [`spdp-lease`](../../captures/mdds-cyclone-fastdds/README.md#spdp-lease)는 6, 7단계를 `docker/capture-spdp-scenario.ts`로 실행해 mdds1에서 캡처한 것이다. 아래의 시각은 그 캡처의 시각 (캡처 시작 기준 초)이다.
+
+#### 5.2.4 기대 결과
+
+`cargo test --workspace`가 통과한다.
+
+6단계에서 mdds는 두 벤더를 발견한다. 아래는 참고 캡처를 만들 때의 터미널 1 출력이다. 시각은 mdds가 시작한 때부터 잰 것이고, 캡처의 시각과 거의 같다 (mdds의 첫 공지가 캡처의 프레임 1이다). guidPrefix의 프로세스 ID 자리와 Cyclone의 유니캐스트 포트는 실행마다 다르다.
+```
+participantId 0, guidPrefix 0248ac1c0014000000310000, metatraffic 172.28.0.20:7410, lease 10s
+  2.168s discovered 0110dcc0db173dc55950a223 vendor 0110, lease 10s, metatraffic [172.28.0.10:43158]
+  2.269s discovered 010fa7852200695400000000 vendor 010f, lease 20s, metatraffic [172.28.0.11:7410]
+ 20.002s leaving, 2 participant(s) known
+```
+vendorId `01 10`은 Cyclone DDS, `01 0f`는 Fast DDS다 (chapter4). lease는 6절의 기본값 그대로이고, Cyclone의 메타트래픽 포트는 chapter8 6절에서 본 임의 포트다.
+
+두 벤더도 mdds를 발견하고, 떠남을 받으면 지운다.
+- Cyclone의 트레이스에 세 줄이 나온다 (앞의 시각과 줄 끝을 줄였다). `bes 3`은 mdds가 알린 BuiltinEndpointSet (SPDP의 두 엔드포인트)이고, `ST0`은 살아 있는 참가자의 공지, `ST3`은 D와 U가 모두 켜진 떠남이다. 지운 시각은 mdds가 떠남을 보낸 때 (프레임 55, 20.0022초)부터 1ms 안이다. mdds는 떠남을 멀티캐스트와 Cyclone의 유니캐스트 (프레임 58) 둘로 보내므로, 셋째 줄은 이미 지운 참가자의 떠남을 한 번 더 받은 때다.
+  ```
+  dq.builtin: SPDP ST0 248ac1c:140000:310000:1c1 bes 3 NEW (data udp/239.255.0.1:7401@11 udp/172.28.0.20:7411@11 meta ...
+  dq.builtin: SPDP ST3 248ac1c:140000:310000:1c1ddsi_delete_proxy_participant_by_guid(248ac1c:140000:310000:1c1) - deleting
+  dq.builtin: SPDP ST3 248ac1c:140000:310000:1c1 unknown not allowed
+  ```
+- Fast DDS는 참가자를 지웠다고 출력하지 않으므로 캡처로 본다. Fast DDS는 아는 참가자 모두에게 3초마다 유니캐스트로 공지한다 (6절). mdds의 7410으로 오던 공지가 17.75초 (프레임 50)를 끝으로 멈춘다. 20.75초에 올 차례였던 공지가 없다.
+
+7단계에서 mdds는 Cyclone을 lease 만료로 지운다.
+```
+ 20.303s removed 01104ad609bb6f517163d7c6 (LeaseExpired)
+```
+`spdp-lease` 캡처에서 Cyclone의 마지막 메시지는 10.24초의 멀티캐스트 공지 (프레임 41)이고, 강제 종료는 그 뒤 12.35초다 (프레임 46, 커널이 보낸 IGMP leave. chapter8 6절). 10.24초 + 10초 = 20.24초에 lease가 지났다. 출력이 약 0.06초 늦은 것은 예제가 100ms마다 사건을 꺼내 출력하기 때문이다. 지운 시각은 강제 종료 시각이 아니라 마지막으로 받은 메시지의 시각에서 정해진다.
+
+Fast DDS도 강제 종료된 mdds를 lease로 지운다. mdds의 마지막 메시지는 27.02초 (프레임 67)이고, mdds가 알린 lease는 10초다. Fast DDS의 유니캐스트 공지는 35.77초 (프레임 76)까지 3초마다 이어지다가 38.77초의 차례에 멈춘다. lease가 지나는 37.02초가 그 사이에 있다.
+
+#### 5.2.5 확인 질문
+
+- 7단계에서 mdds가 Cyclone을 강제 종료 시각 (12.35초) + 10초가 아니라 더 이른 시각에 지운 이유는 무엇인가?
+- mdds의 `resend_period`를 규격의 기본값 30초로 바꾸고 lease는 10초로 두면 Fast DDS는 mdds를 어떻게 다루게 되는가?
+
+#### 5.2.6 실패하면
+
+- 터미널 1에 `discovered`가 하나도 나오지 않으면 `--interface`를 빠뜨렸는지 본다. 기본값 `127.0.0.1`에서는 컨테이너 밖의 멀티캐스트를 받지 못한다 (chapter8 4.3.6).
+- `spdp: executable file not found`면 이미지를 다시 빌드하지 않았거나 컨테이너를 다시 만들지 않은 것이다 (5단계).
+- 벤더를 실행한 뒤 chapter8의 `shapes sub`가 받은 수 (`accepted`)가 샘플 없이 늘면 3단계의 검사가 빠진 것이다. Cyclone의 SPDP DATA가 사용자 reader에 들어간다.
+- grep 결과에 `ST3` 줄이 없으면 터미널 2를 mdds가 끝나기 전에 끝낸 것이다. 터미널 1의 `leaving` 줄을 본 뒤에 끝낸다.
 
 ## 6. 두 벤더는 어떻게 하는가
 

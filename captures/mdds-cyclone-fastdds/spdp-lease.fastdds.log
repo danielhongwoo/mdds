@@ -1,0 +1,5 @@
+Create topic: Square
+Create writer for topic: Square color: BLUE
+on_publication_matched() topic: 'Square'  type: 'ShapeType' : matched readers 1 (change = 1)
+on_publication_matched() topic: 'Square'  type: 'ShapeType' : matched readers 0 (change = -1)
+Done.

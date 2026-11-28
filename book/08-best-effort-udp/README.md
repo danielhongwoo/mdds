@@ -1,6 +1,6 @@
 # 8. Best-effort 전송과 UDP
 
-[목차](../README.md) | 이전: [7 RTPS 메시지](../07-rtps-messages/README.md) | 다음: 9 참가자 디스커버리 (SPDP)
+[목차](../README.md) | 이전: [7 RTPS 메시지](../07-rtps-messages/README.md) | 다음: [9 참가자 디스커버리 (SPDP)](../09-spdp/README.md)
 
 chapter7에서 RTPS 메시지를 바이트로 읽고 쓰는 코드를 만들었다. 이 chapter는 그 메시지를 누가, 언제, 어디로 보내고, 받은 쪽은 무엇을 하는지를 다룬다. 가장 단순한 조합인 best-effort (받았는지 확인하지 않는 전송)의 writer와 reader를 만들고, 그 아래의 UDP (포트 번호를 정하는 공식, participantId, 멀티캐스트 가입)를 붙여, mdds 프로세스끼리 실제로 샘플을 주고받는다.
 

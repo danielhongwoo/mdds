@@ -1,0 +1,223 @@
+1795832569.839524 [0] cyclone_sh: ddsi_new_local_orphan_writer(DCPSParticipant/org::eclipse::cyclonedds::builtin::DCPSParticipant)
+1795832569.839754 [0] cyclone_sh: WRITER 0:0:0:100c2 QOS={user_data=0<>,topic_name="DCPSParticipant",type_name="org::eclipse::cyclonedds::builtin::DCPSParticipant",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=1:0:0,partition={"__BUILT-IN PARTITION__"},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1795832569.839814 [0] cyclone_sh: match_writer_with_readers(wr 0:0:0:100c2) scanning all rds of topic DCPSParticipant
+1795832569.839862 [0] cyclone_sh: ddsi_new_local_orphan_writer(DCPSTopic/org::eclipse::cyclonedds::builtin::DCPSTopic)
+1795832569.839918 [0] cyclone_sh: WRITER 0:0:0:2c2 QOS={user_data=0<>,topic_name="DCPSTopic",type_name="org::eclipse::cyclonedds::builtin::DCPSTopic",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=1:0:0,partition={"__BUILT-IN PARTITION__"},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1795832569.839959 [0] cyclone_sh: match_writer_with_readers(wr 0:0:0:2c2) scanning all rds of topic DCPSTopic
+1795832569.840004 [0] cyclone_sh: ddsi_new_local_orphan_writer(DCPSPublication/org::eclipse::cyclonedds::builtin::DCPSPublication)
+1795832569.840069 [0] cyclone_sh: WRITER 0:0:0:3c2 QOS={user_data=0<>,topic_name="DCPSPublication",type_name="org::eclipse::cyclonedds::builtin::DCPSPublication",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=1:0:0,partition={"__BUILT-IN PARTITION__"},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1795832569.840120 [0] cyclone_sh: match_writer_with_readers(wr 0:0:0:3c2) scanning all rds of topic DCPSPublication
+1795832569.840155 [0] cyclone_sh: ddsi_new_local_orphan_writer(DCPSSubscription/org::eclipse::cyclonedds::builtin::DCPSSubscription)
+1795832569.840196 [0] cyclone_sh: WRITER 0:0:0:4c2 QOS={user_data=0<>,topic_name="DCPSSubscription",type_name="org::eclipse::cyclonedds::builtin::DCPSSubscription",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=1:0:0,partition={"__BUILT-IN PARTITION__"},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1795832569.840227 [0] cyclone_sh: match_writer_with_readers(wr 0:0:0:4c2) scanning all rds of topic DCPSSubscription
+1795832569.840432 [0] cyclone_sh: ddsi_new_participant(1104ad6:9bb6f51:7163d7c6:1c1, 0)
+1795832569.840478 [0] cyclone_sh: PARTICIPANT 1104ad6:9bb6f51:7163d7c6:1c1 QOS={user_data=0<>,liveliness=0:10000000000,property_list={1:"__ProcessName":"cyclone_shape",1:"__Pid":"73",1:"__Hostname":"cyclone"}:{},adlink_entity_factory=0}
+1795832569.840525 [0] cyclone_sh: new_writer(guid 1104ad6:9bb6f51:7163d7c6:100c2, (null).DCPSParticipant/ParticipantBuiltinTopicData)
+1795832569.840570 [0] cyclone_sh: ddsi_ref_participant(1104ad6:9bb6f51:7163d7c6:1c1 @ 0xaaaacc7f7370 <- 1104ad6:9bb6f51:7163d7c6:100c2 @ 0xaaaacc7fa2a4) user 1 builtin 1
+1795832569.840642 [0] cyclone_sh: WRITER 1104ad6:9bb6f51:7163d7c6:100c2 QOS={user_data=0<>,topic_name="DCPSParticipant",type_name="ParticipantBuiltinTopicData",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=0:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},time_based_filter=0,transport_priority=0,type_consistency_enforcement=1:11000,data_representation=1(0),adlink_reader_lifespan=0:9223372036854775807,adlink_writer_data_lifecycle=1,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807}
+1795832569.840707 [0] cyclone_sh: match_writer_with_proxy_readers(wr 1104ad6:9bb6f51:7163d7c6:100c2) scanning proxy participants tgt=0
+1795832569.840760 [0] cyclone_sh: new_writer(guid 1104ad6:9bb6f51:7163d7c6:4c2, (null).DCPSSubscription/SubscriptionBuiltinTopicData)
+1795832569.840796 [0] cyclone_sh: ddsi_ref_participant(1104ad6:9bb6f51:7163d7c6:1c1 @ 0xaaaacc7f7370 <- 1104ad6:9bb6f51:7163d7c6:4c2 @ 0xaaaacc7faae4) user 1 builtin 2
+1795832569.840841 [0] cyclone_sh: WRITER 1104ad6:9bb6f51:7163d7c6:4c2 QOS={user_data=0<>,topic_name="DCPSSubscription",type_name="SubscriptionBuiltinTopicData",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1795832569.840877 [0] cyclone_sh: match_writer_with_proxy_readers(wr 1104ad6:9bb6f51:7163d7c6:4c2) scanning proxy participants tgt=4c7
+1795832569.840918 [0] cyclone_sh: new_writer(guid 1104ad6:9bb6f51:7163d7c6:3c2, (null).DCPSPublication/PublicationBuiltinTopicData)
+1795832569.840957 [0] cyclone_sh: ddsi_ref_participant(1104ad6:9bb6f51:7163d7c6:1c1 @ 0xaaaacc7f7370 <- 1104ad6:9bb6f51:7163d7c6:3c2 @ 0xaaaacc7fb384) user 1 builtin 3
+1795832569.841015 [0] cyclone_sh: WRITER 1104ad6:9bb6f51:7163d7c6:3c2 QOS={user_data=0<>,topic_name="DCPSPublication",type_name="PublicationBuiltinTopicData",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1795832569.841084 [0] cyclone_sh: match_writer_with_proxy_readers(wr 1104ad6:9bb6f51:7163d7c6:3c2) scanning proxy participants tgt=3c7
+1795832569.841141 [0] cyclone_sh: new_writer(guid 1104ad6:9bb6f51:7163d7c6:200c2, (null).DCPSParticipantMessage/ParticipantMessageData)
+1795832569.841183 [0] cyclone_sh: ddsi_ref_participant(1104ad6:9bb6f51:7163d7c6:1c1 @ 0xaaaacc7f7370 <- 1104ad6:9bb6f51:7163d7c6:200c2 @ 0xaaaacc7fbc24) user 1 builtin 4
+1795832569.841229 [0] cyclone_sh: WRITER 1104ad6:9bb6f51:7163d7c6:200c2 QOS={user_data=0<>,topic_name="DCPSParticipantMessage",type_name="ParticipantMessageData",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1795832569.841271 [0] cyclone_sh: match_writer_with_proxy_readers(wr 1104ad6:9bb6f51:7163d7c6:200c2) scanning proxy participants tgt=200c7
+1795832569.841321 [0] cyclone_sh: new_writer(guid 1104ad6:9bb6f51:7163d7c6:300c3, (null).DCPSTypeLookupRequest/DDS::Builtin::TypeLookup_Request)
+1795832569.841365 [0] cyclone_sh: ddsi_ref_participant(1104ad6:9bb6f51:7163d7c6:1c1 @ 0xaaaacc7f7370 <- 1104ad6:9bb6f51:7163d7c6:300c3 @ 0xaaaacc7fc4d4) user 1 builtin 5
+1795832569.841402 [0] cyclone_sh: WRITER 1104ad6:9bb6f51:7163d7c6:300c3 QOS={user_data=0<>,topic_name="DCPSTypeLookupRequest",type_name="DDS::Builtin::TypeLookup_Request",topic_data=0<>,group_data=0<>,durability=0,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=1:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1795832569.841463 [0] cyclone_sh: match_writer_with_proxy_readers(wr 1104ad6:9bb6f51:7163d7c6:300c3) scanning proxy participants tgt=300c4
+1795832569.841513 [0] cyclone_sh: new_writer(guid 1104ad6:9bb6f51:7163d7c6:301c3, (null).DCPSTypeLookupReply/DDS::Builtin::TypeLookup_Reply)
+1795832569.841568 [0] cyclone_sh: ddsi_ref_participant(1104ad6:9bb6f51:7163d7c6:1c1 @ 0xaaaacc7f7370 <- 1104ad6:9bb6f51:7163d7c6:301c3 @ 0xaaaacc7fcd74) user 1 builtin 6
+1795832569.841619 [0] cyclone_sh: WRITER 1104ad6:9bb6f51:7163d7c6:301c3 QOS={user_data=0<>,topic_name="DCPSTypeLookupReply",type_name="DDS::Builtin::TypeLookup_Reply",topic_data=0<>,group_data=0<>,durability=0,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=1:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1795832569.841664 [0] cyclone_sh: match_writer_with_proxy_readers(wr 1104ad6:9bb6f51:7163d7c6:301c3) scanning proxy participants tgt=301c4
+1795832569.841705 [0] cyclone_sh: new_reader(guid 1104ad6:9bb6f51:7163d7c6:100c7, (null).DCPSParticipant/ParticipantBuiltinTopicData)
+1795832569.841752 [0] cyclone_sh: ddsi_ref_participant(1104ad6:9bb6f51:7163d7c6:1c1 @ 0xaaaacc7f7370 <- 1104ad6:9bb6f51:7163d7c6:100c7 @ 0xaaaacc7fd334) user 1 builtin 7
+1795832569.841799 [0] cyclone_sh: READER 1104ad6:9bb6f51:7163d7c6:100c7 QOS={user_data=0<>,topic_name="DCPSParticipant",type_name="ParticipantBuiltinTopicData",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=0:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},time_based_filter=0,transport_priority=0,type_consistency_enforcement=1:11000,data_representation=1(0),adlink_reader_lifespan=0:9223372036854775807,adlink_writer_data_lifecycle=1,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807}
+1795832569.841849 [0] cyclone_sh: match_reader_with_proxy_writers(rd 1104ad6:9bb6f51:7163d7c6:100c7) scanning proxy participants tgt=0
+1795832569.841907 [0] cyclone_sh: new_reader(guid 1104ad6:9bb6f51:7163d7c6:4c7, (null).DCPSSubscription/SubscriptionBuiltinTopicData)
+1795832569.841939 [0] cyclone_sh: ddsi_ref_participant(1104ad6:9bb6f51:7163d7c6:1c1 @ 0xaaaacc7f7370 <- 1104ad6:9bb6f51:7163d7c6:4c7 @ 0xaaaacc7fd6a4) user 1 builtin 8
+1795832569.841973 [0] cyclone_sh: READER 1104ad6:9bb6f51:7163d7c6:4c7 QOS={user_data=0<>,topic_name="DCPSSubscription",type_name="SubscriptionBuiltinTopicData",topic_data=0<>,group_data=0<>,durability=1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,presentation=0:0:0,partition={},time_based_filter=0,type_consistency_enforcement=1:11000,data_representation=1(0),adlink_reader_lifespan=0:9223372036854775807,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807}
+1795832569.842004 [0] cyclone_sh: match_reader_with_proxy_writers(rd 1104ad6:9bb6f51:7163d7c6:4c7) scanning proxy participants tgt=4c2
+1795832569.842032 [0] cyclone_sh: new_reader(guid 1104ad6:9bb6f51:7163d7c6:3c7, (null).DCPSPublication/PublicationBuiltinTopicData)
+1795832569.842069 [0] cyclone_sh: ddsi_ref_participant(1104ad6:9bb6f51:7163d7c6:1c1 @ 0xaaaacc7f7370 <- 1104ad6:9bb6f51:7163d7c6:3c7 @ 0xaaaacc7fda34) user 1 builtin 9
+1795832569.842132 [0] cyclone_sh: READER 1104ad6:9bb6f51:7163d7c6:3c7 QOS={user_data=0<>,topic_name="DCPSPublication",type_name="PublicationBuiltinTopicData",topic_data=0<>,group_data=0<>,durability=1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,presentation=0:0:0,partition={},time_based_filter=0,type_consistency_enforcement=1:11000,data_representation=1(0),adlink_reader_lifespan=0:9223372036854775807,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807}
+1795832569.842172 [0] cyclone_sh: match_reader_with_proxy_writers(rd 1104ad6:9bb6f51:7163d7c6:3c7) scanning proxy participants tgt=3c2
+1795832569.842205 [0] cyclone_sh: new_reader(guid 1104ad6:9bb6f51:7163d7c6:200c7, (null).DCPSParticipantMessage/ParticipantMessageData)
+1795832569.842237 [0] cyclone_sh: ddsi_ref_participant(1104ad6:9bb6f51:7163d7c6:1c1 @ 0xaaaacc7f7370 <- 1104ad6:9bb6f51:7163d7c6:200c7 @ 0xaaaacc7fddc4) user 1 builtin 10
+1795832569.842282 [0] cyclone_sh: READER 1104ad6:9bb6f51:7163d7c6:200c7 QOS={user_data=0<>,topic_name="DCPSParticipantMessage",type_name="ParticipantMessageData",topic_data=0<>,group_data=0<>,durability=1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,presentation=0:0:0,partition={},time_based_filter=0,type_consistency_enforcement=1:11000,data_representation=1(0),adlink_reader_lifespan=0:9223372036854775807,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807}
+1795832569.842317 [0] cyclone_sh: match_reader_with_proxy_writers(rd 1104ad6:9bb6f51:7163d7c6:200c7) scanning proxy participants tgt=200c2
+1795832569.842349 [0] cyclone_sh: new_reader(guid 1104ad6:9bb6f51:7163d7c6:300c4, (null).DCPSTypeLookupRequest/DDS::Builtin::TypeLookup_Request)
+1795832569.842381 [0] cyclone_sh: ddsi_ref_participant(1104ad6:9bb6f51:7163d7c6:1c1 @ 0xaaaacc7f7370 <- 1104ad6:9bb6f51:7163d7c6:300c4 @ 0xaaaacc7fe144) user 1 builtin 11
+1795832569.842412 [0] cyclone_sh: READER 1104ad6:9bb6f51:7163d7c6:300c4 QOS={user_data=0<>,topic_name="DCPSTypeLookupRequest",type_name="DDS::Builtin::TypeLookup_Request",topic_data=0<>,group_data=0<>,durability=0,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,destination_order=0,history=1:1,resource_limits=-1:-1:-1,ownership=0,presentation=0:0:0,partition={},time_based_filter=0,type_consistency_enforcement=1:11000,data_representation=1(0),adlink_reader_lifespan=0:9223372036854775807,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807}
+1795832569.842444 [0] cyclone_sh: match_reader_with_proxy_writers(rd 1104ad6:9bb6f51:7163d7c6:300c4) scanning proxy participants tgt=300c3
+1795832569.842471 [0] cyclone_sh: new_reader(guid 1104ad6:9bb6f51:7163d7c6:301c4, (null).DCPSTypeLookupReply/DDS::Builtin::TypeLookup_Reply)
+1795832569.842497 [0] cyclone_sh: ddsi_ref_participant(1104ad6:9bb6f51:7163d7c6:1c1 @ 0xaaaacc7f7370 <- 1104ad6:9bb6f51:7163d7c6:301c4 @ 0xaaaacc7fe4d4) user 1 builtin 12
+1795832569.842525 [0] cyclone_sh: READER 1104ad6:9bb6f51:7163d7c6:301c4 QOS={user_data=0<>,topic_name="DCPSTypeLookupReply",type_name="DDS::Builtin::TypeLookup_Reply",topic_data=0<>,group_data=0<>,durability=0,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,destination_order=0,history=1:1,resource_limits=-1:-1:-1,ownership=0,presentation=0:0:0,partition={},time_based_filter=0,type_consistency_enforcement=1:11000,data_representation=1(0),adlink_reader_lifespan=0:9223372036854775807,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807}
+1795832569.842563 [0] cyclone_sh: match_reader_with_proxy_writers(rd 1104ad6:9bb6f51:7163d7c6:301c4) scanning proxy participants tgt=301c3
+Create topic: Square
+1795832569.842725 [0] cyclone_sh: ddsi_ref_participant(1104ad6:9bb6f51:7163d7c6:1c1 @ 0xaaaacc7f7370 <- 1104ad6:9bb6f51:7163d7c6:14d @ 0xaaaacc8023c4) user 2 builtin 12
+1795832569.842790 [0] cyclone_sh: TOPIC 1104ad6:9bb6f51:7163d7c6:14d QOS={topic_name="Square",type_name="ShapeType",topic_data=0<>,durability=0,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=0:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=500:-1:-1,ownership=0,presentation=0:0:0,transport_priority=0,data_representation=2(2,0),type_information=[MINIMAL 1e426789957ce858cfdf3191a589]/[COMPLETE 5c0a127987e5e2f3746b1f80a5b9]}
+1795832569.842849 [0] dq.builtin: SPDP ST0 248ac1c:140000:c60000:1c1 bes 3 NEW (data udp/239.255.0.1:7401@11 udp/172.28.0.20:7411@11 meta udp/239.255.0.1:7400@11 udp/172.28.0.20:7410@11) QOS={liveliness=0:10000000000}
+1795832569.842860 [0] cyclone_sh:  topic-definition 0x0xaaaacc7f72b0: key 0x3c6f78fee4ed9bcaffa57e53f6427190 QOS={topic_name="Square",type_name="ShapeType",topic_data=0<>,durability=0,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=0:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=500:-1:-1,ownership=0,presentation=0:0:0,transport_priority=0,data_representation=2(2,0),type_information=[MINIMAL 1e426789957ce858cfdf3191a589]/[COMPLETE 5c0a127987e5e2f3746b1f80a5b9]}
+1795832569.842916 [0] dq.builtin: match_proxy_reader_with_writers(prd 248ac1c:140000:c60000:100c7) scanning participants tgt=0
+Create reader for topic: Square
+1795832569.843144 [0] cyclone_sh: new_reader(guid 1104ad6:9bb6f51:7163d7c6:207, (default).Square/ShapeType)
+1795832569.843200 [0] cyclone_sh: ddsi_ref_participant(1104ad6:9bb6f51:7163d7c6:1c1 @ 0xaaaacc7f7370 <- 1104ad6:9bb6f51:7163d7c6:207 @ 0xaaaacc804804) user 3 builtin 12
+1795832569.843084 [0] dq.builtin: broadcasted SPDP packet -> answering
+1795832569.843274 [0] cyclone_sh: READER 1104ad6:9bb6f51:7163d7c6:207 QOS={user_data=0<>,topic_name="Square",type_name="ShapeType",topic_data=0<>,group_data=0<>,durability=0,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:9223372036854775807,destination_order=0,history=0:1,resource_limits=500:-1:-1,ownership=0,presentation=0:0:0,partition={},time_based_filter=0,type_consistency_enforcement=1:11000,data_representation=1(0),type_information=[MINIMAL 1e426789957ce858cfdf3191a589]/[COMPLETE 5c0a127987e5e2f3746b1f80a5b9],adlink_entity_factory=1,adlink_reader_lifespan=0:9223372036854775807,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807}
+1795832569.843362 [0] cyclone_sh: match_reader_with_proxy_writers(rd 1104ad6:9bb6f51:7163d7c6:207) scanning all pwrs of topic Square
+1795832569.843393 [0] cyclone_sh: match_reader_with_writers(rd 1104ad6:9bb6f51:7163d7c6:207) scanning all wrs of topic Square
+1795832569.917972 [0] dq.builtin: SPDP ST0 10fa785:5300ec52:0:1c1 bes c3f NEW (data udp/172.28.0.11:7411@11 meta udp/172.28.0.11:7410@11) QOS={liveliness=0:20000000000,property_list={1:"PARTICIPANT_TYPE":"SIMPLE",1:"fastdds.physical_data.host":"fastdds:8538321430217424896",1:"fastdds.physical_data.user":"root",1:"fastdds.physical_data.process":"83"}:{},entity_name="RTPSParticipant"}
+1795832569.918115 [0] dq.builtin: match_proxy_reader_with_writers(prd 10fa785:5300ec52:0:100c7) scanning participants tgt=0
+1795832569.918215 [0] dq.builtin: match_proxy_writer_with_readers(pwr 10fa785:5300ec52:0:3c2) scanning participants tgt=3c7
+1795832569.918272 [0] dq.builtin:   reader 1104ad6:9bb6f51:7163d7c6:3c7 init_acknack_count = 1
+1795832569.918315 [0] dq.builtin:   ddsi_reader_add_connection(pwr 10fa785:5300ec52:0:3c2 rd 1104ad6:9bb6f51:7163d7c6:3c7)
+1795832569.918367 [0] dq.builtin:   ddsi_proxy_writer_add_connection(pwr 10fa785:5300ec52:0:3c2 rd 1104ad6:9bb6f51:7163d7c6:3c7) - out-of-sync
+1795832569.918415 [0] dq.builtin: match_proxy_reader_with_writers(prd 10fa785:5300ec52:0:3c7) scanning participants tgt=3c2
+1795832569.918514 [0] dq.builtin:   ddsi_proxy_reader_add_connection(wr 1104ad6:9bb6f51:7163d7c6:3c2 prd 10fa785:5300ec52:0:3c7)
+1795832569.918553 [0] dq.builtin:   ddsi_writer_add_connection(wr 1104ad6:9bb6f51:7163d7c6:3c2 prd 10fa785:5300ec52:0:3c7) - ack seq 0
+1795832569.918593 [0] dq.builtin: setcover: all_addrs udp/172.28.0.11:7410@11
+1795832569.918635 [0] dq.builtin: reduced nlocs=1
+1795832569.918678 [0] dq.builtin:   READERS:                                                        a
+1795832569.918729 [0] dq.builtin:   loc  0 = udp/172.28.0.11:7410@11                           1 { +u  }
+1795832569.918797 [0] dq.builtin:   best = 0
+1795832569.918849 [0] dq.builtin:   simple udp/172.28.0.11:7410@11
+1795832569.918889 [0] dq.builtin: ddsi_rebuild_writer_addrset(1104ad6:9bb6f51:7163d7c6:3c2): udp/172.28.0.11:7410@11 (burst size 4294901760 rexmit 1048576)
+1795832569.918970 [0] dq.builtin: match_proxy_writer_with_readers(pwr 10fa785:5300ec52:0:4c2) scanning participants tgt=4c7
+1795832569.919028 [0] dq.builtin:   reader 1104ad6:9bb6f51:7163d7c6:4c7 init_acknack_count = 1
+1795832569.919089 [0] dq.builtin:   ddsi_reader_add_connection(pwr 10fa785:5300ec52:0:4c2 rd 1104ad6:9bb6f51:7163d7c6:4c7)
+1795832569.919165 [0] dq.builtin:   ddsi_proxy_writer_add_connection(pwr 10fa785:5300ec52:0:4c2 rd 1104ad6:9bb6f51:7163d7c6:4c7) - out-of-sync
+1795832569.919224 [0] dq.builtin: match_proxy_reader_with_writers(prd 10fa785:5300ec52:0:4c7) scanning participants tgt=4c2
+1795832569.919267 [0] dq.builtin:   ddsi_proxy_reader_add_connection(wr 1104ad6:9bb6f51:7163d7c6:4c2 prd 10fa785:5300ec52:0:4c7)
+1795832569.919441 [0] dq.builtin:   ddsi_writer_add_connection(wr 1104ad6:9bb6f51:7163d7c6:4c2 prd 10fa785:5300ec52:0:4c7) - ack seq 1
+1795832569.919508 [0] dq.builtin: setcover: all_addrs udp/172.28.0.11:7410@11
+1795832569.919617 [0] dq.builtin: reduced nlocs=1
+1795832569.919712 [0] dq.builtin:   READERS:                                                        a
+1795832569.919755 [0] dq.builtin:   loc  0 = udp/172.28.0.11:7410@11                           1 { +u  }
+1795832569.919810 [0] dq.builtin:   best = 0
+1795832569.919868 [0] dq.builtin:   simple udp/172.28.0.11:7410@11
+1795832569.919918 [0] dq.builtin: ddsi_rebuild_writer_addrset(1104ad6:9bb6f51:7163d7c6:4c2): udp/172.28.0.11:7410@11 (burst size 4294901760 rexmit 1048576)
+1795832569.919981 [0] dq.builtin: match_proxy_writer_with_readers(pwr 10fa785:5300ec52:0:200c2) scanning participants tgt=200c7
+1795832569.920031 [0] dq.builtin:   reader 1104ad6:9bb6f51:7163d7c6:200c7 init_acknack_count = 1
+1795832569.920092 [0] dq.builtin:   ddsi_reader_add_connection(pwr 10fa785:5300ec52:0:200c2 rd 1104ad6:9bb6f51:7163d7c6:200c7)
+1795832569.920144 [0] dq.builtin:   ddsi_proxy_writer_add_connection(pwr 10fa785:5300ec52:0:200c2 rd 1104ad6:9bb6f51:7163d7c6:200c7) - out-of-sync
+1795832569.920193 [0] dq.builtin: match_proxy_reader_with_writers(prd 10fa785:5300ec52:0:200c7) scanning participants tgt=200c2
+1795832569.920252 [0] dq.builtin:   ddsi_proxy_reader_add_connection(wr 1104ad6:9bb6f51:7163d7c6:200c2 prd 10fa785:5300ec52:0:200c7)
+1795832569.920320 [0] dq.builtin:   ddsi_writer_add_connection(wr 1104ad6:9bb6f51:7163d7c6:200c2 prd 10fa785:5300ec52:0:200c7) - ack seq 1
+1795832569.920368 [0] dq.builtin: setcover: all_addrs udp/172.28.0.11:7410@11
+1795832569.920450 [0] dq.builtin: reduced nlocs=1
+1795832569.920529 [0] dq.builtin:   READERS:                                                        a
+1795832569.920591 [0] dq.builtin:   loc  0 = udp/172.28.0.11:7410@11                           1 { +u  }
+1795832569.920652 [0] dq.builtin:   best = 0
+1795832569.920694 [0] dq.builtin:   simple udp/172.28.0.11:7410@11
+1795832569.920727 [0] dq.builtin: ddsi_rebuild_writer_addrset(1104ad6:9bb6f51:7163d7c6:200c2): udp/172.28.0.11:7410@11 (burst size 4294901760 rexmit 1048576)
+1795832569.920783 [0] dq.builtin: broadcasted SPDP packet -> answering
+1795832570.023482 [0] dq.builtin: SEDP ST0 10fa785:5300ec52:0:102 reliable volatile writer unnamed: (default).Square/ShapeType p(open) NEW ssm=0) QOS={user_data=0<>,topic_name="Square",type_name="ShapeType",topic_data=0<>,group_data=0<>,durability=0,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=0}
+1795832570.023628 [0] dq.builtin: match_proxy_writer_with_readers(pwr 10fa785:5300ec52:0:102) scanning all rds of topic Square
+1795832570.023709 [0] dq.builtin:   reader 1104ad6:9bb6f51:7163d7c6:207 init_acknack_count = 1
+1795832570.023776 [0] dq.builtin:   ddsi_reader_add_connection(pwr 10fa785:5300ec52:0:102 rd 1104ad6:9bb6f51:7163d7c6:207)
+on_subscription_matched() topic: 'Square'  type: 'ShapeType' : matched writers 1 (change = 1)
+on_liveliness_changed() topic: 'Square'  type: 'ShapeType' : (alive = 1, not_alive = 0)
+1795832570.024018 [0] dq.builtin:   ddsi_proxy_writer_add_connection(pwr 10fa785:5300ec52:0:102 rd 1104ad6:9bb6f51:7163d7c6:207)
+Square     BLUE       060 253 [20]
+Square     BLUE       058 248 [20]
+Square     BLUE       056 243 [20]
+Square     BLUE       054 238 [20]
+Square     BLUE       052 233 [20]
+Square     BLUE       050 228 [20]
+Square     BLUE       048 223 [20]
+Square     BLUE       046 218 [20]
+Square     BLUE       044 213 [20]
+Square     BLUE       042 208 [20]
+Square     BLUE       040 203 [20]
+Square     BLUE       038 198 [20]
+Square     BLUE       036 193 [20]
+Square     BLUE       034 188 [20]
+Square     BLUE       032 183 [20]
+Square     BLUE       030 178 [20]
+Square     BLUE       028 173 [20]
+Square     BLUE       026 168 [20]
+Square     BLUE       024 163 [20]
+Square     BLUE       022 158 [20]
+Square     BLUE       020 153 [20]
+Square     BLUE       018 148 [20]
+Square     BLUE       016 143 [20]
+Square     BLUE       014 138 [20]
+Square     BLUE       012 133 [20]
+Square     BLUE       010 128 [20]
+Square     BLUE       008 123 [20]
+Square     BLUE       006 118 [20]
+Square     BLUE       004 113 [20]
+Square     BLUE       002 108 [20]
+Square     BLUE       000 103 [20]
+Square     BLUE       000 098 [20]
+Square     BLUE       002 093 [20]
+Square     BLUE       004 088 [20]
+Square     BLUE       006 083 [20]
+Square     BLUE       008 078 [20]
+Square     BLUE       010 073 [20]
+Square     BLUE       012 068 [20]
+Square     BLUE       014 063 [20]
+Square     BLUE       016 058 [20]
+Square     BLUE       018 053 [20]
+Square     BLUE       020 048 [20]
+Square     BLUE       022 043 [20]
+Square     BLUE       024 038 [20]
+Square     BLUE       026 033 [20]
+Square     BLUE       028 028 [20]
+Square     BLUE       030 023 [20]
+Square     BLUE       032 018 [20]
+Square     BLUE       034 013 [20]
+Square     BLUE       036 008 [20]
+Square     BLUE       038 003 [20]
+Square     BLUE       040 000 [20]
+Square     BLUE       042 005 [20]
+Square     BLUE       044 010 [20]
+Square     BLUE       046 015 [20]
+Square     BLUE       048 020 [20]
+Square     BLUE       050 025 [20]
+Square     BLUE       052 030 [20]
+Square     BLUE       054 035 [20]
+Square     BLUE       056 040 [20]
+Square     BLUE       058 045 [20]
+Square     BLUE       060 050 [20]
+Square     BLUE       062 055 [20]
+Square     BLUE       064 060 [20]
+Square     BLUE       066 065 [20]
+Square     BLUE       068 070 [20]
+Square     BLUE       070 075 [20]
+Square     BLUE       072 080 [20]
+Square     BLUE       074 085 [20]
+Square     BLUE       076 090 [20]
+Square     BLUE       078 095 [20]
+Square     BLUE       080 100 [20]
+Square     BLUE       082 105 [20]
+Square     BLUE       084 110 [20]
+Square     BLUE       086 115 [20]
+Square     BLUE       088 120 [20]
+Square     BLUE       090 125 [20]
+Square     BLUE       092 130 [20]
+Square     BLUE       094 135 [20]
+Square     BLUE       096 140 [20]
+Square     BLUE       098 145 [20]
+Square     BLUE       100 150 [20]
+Square     BLUE       102 155 [20]
+Square     BLUE       104 160 [20]
+Square     BLUE       106 165 [20]
+Square     BLUE       108 170 [20]
+Square     BLUE       110 175 [20]
+Square     BLUE       112 180 [20]
+Square     BLUE       114 185 [20]
+Square     BLUE       116 190 [20]
+Square     BLUE       118 195 [20]
+Square     BLUE       120 200 [20]
+Square     BLUE       122 205 [20]
+Square     BLUE       124 210 [20]
+Square     BLUE       126 215 [20]
+Square     BLUE       128 220 [20]
