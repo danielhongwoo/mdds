@@ -161,10 +161,10 @@ chapter마다 다루는 소제목과, 뒤 chapter로 미루는 것을 적는다.
 - 2 캡처에서 보기: Lab 10-1 HEARTBEAT와 ACKNACK 읽기 (`HB 12-11`, `ACKNACK 0/0`)
 - 3 규격 읽기: HEARTBEAT, ACKNACK, GAP의 뜻, 상호운용 요구사항 (RTPS 8.4.2), StatefulWriter와 ReaderProxy, StatefulReader와 WriterProxy (번호의 네 상태), 시간 매개변수와 기본값, Count, 매칭 전에 쓴 샘플 (VOLATILE), HEARTBEAT 전의 ACKNACK와 bitmapBase 0
 - 4 구현: `mdds-rtps`의 `reliable` 모듈 설계 (입력과 출력, 시각 주입), Lab 10-2 상태 머신, Lab 10-3 손실, 중복, 재정렬을 넣은 시험
-- 5 벤더와 맞춰 보기: Lab 10-4 캡처를 정답으로 (ACKNACK 상태와 HEARTBEAT 범위 비교)
+- 5 벤더와 맞춰 보기: Lab 10-4 캡처를 정답으로 (ACKNACK 상태와 HEARTBEAT 범위 비교), Lab 10-5 UDP 드라이버에 연결하고 mdds 둘이 손실 속에서 reliable로 주고받기
 - 6 두 벤더는 어떻게 하는가: 매칭 직후 ACKNACK, HEARTBEAT를 얹는 규칙과 주기, 응답 지연, Count
 - 7 스스로 확인하기
-- 미루는 것: 실제 UDP 위의 reliable 통신 (8의 드라이버와 합칠 때), 벤더와의 reliable 상호운용 (11, SEDP 위에서), DURABILITY TRANSIENT_LOCAL과 HISTORY, RESOURCE_LIMITS (13), 단편 재전송 NACK_FRAG (15), liveliness와 L 플래그 (14)
+- 미루는 것: 벤더와의 reliable 상호운용 (11, SEDP 위에서), DURABILITY TRANSIENT_LOCAL과 HISTORY, RESOURCE_LIMITS (13), 단편 재전송 NACK_FRAG (15), liveliness와 L 플래그 (14)
 
 ### 11. 엔드포인트 디스커버리와 매칭 (SEDP): 첫 상호운용
 - SEDP 내장 엔드포인트 (reliable, transient-local)

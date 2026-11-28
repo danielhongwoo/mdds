@@ -1,0 +1,5 @@
+participantId 0, guidPrefix 0248ac1c00140000009b0000, unicast 172.28.0.20:7411
+reader 0248ac1c00140000009b0000:00000107
+  1.238s matched writer 0248ac1c00150000004e0000:00000102
+  4.669s unmatched 0248ac1c00150000004e0000
+received 100, first Some(1), last Some(100), in order without gaps: true

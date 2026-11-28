@@ -77,6 +77,7 @@
 - Fast DDS의 SO_REUSEADDR만 건 멀티캐스트 소켓을 macOS에서 두 프로세스가 함께 bind할 수 있는지 (BSD에서 INADDR_ANY bind는 SO_REUSEPORT가 필요하다는 것이 일반적인 설명이다 [추정]). mdds는 둘 다 건다.
 - Fast DDS의 participantId: 같은 호스트의 두 번째 Fast DDS 프로세스가 participantID 0을 그대로 쓰고 포트만 7412 / 7413으로 옮기는지 실행으로 확인 (소스만 읽었다. 생성자에서 setup_meta_traffic과 setup_user_traffic의 순서도 확인하지 않았다).
 - Cyclone의 `ddsi_write_hb_liveliness`는 best-effort writer에서도 liveliness HEARTBEAT를 만들 수 있다 (응용이 assert_liveliness를 부를 때). chapter14에서 본다.
+- `StatelessWriter::produce_messages`는 중간에 `Message::encode`가 실패하면 그때까지 만든 메시지를 돌려주지 않고 `Err`로 끝나는데, 앞 change의 highestSentChangeSN은 이미 올라가 있다 (보내지 않은 change를 보낸 것으로 친다). 지금은 실패할 수 있는 입력이 4의 배수가 아닌 페이로드뿐이고 `Participant`는 `to_payload`의 것만 넣으므로 생기지 않는다. 메시지 크기 제한이 생기는 chapter15 (단편화)에서 고친다 (2026-11-28, chapter10을 합치며 확인).
 - IGMPv3 leave의 반복 횟수 (lease-expiry의 두 번)는 커널의 robustness 값으로 보인다 [추정]. 본문은 "커널이 보낸다"까지만 쓴다.
 
 ## 완료 기준

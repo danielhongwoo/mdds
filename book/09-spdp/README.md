@@ -1,6 +1,6 @@
 # 9. 참가자 디스커버리 (SPDP)
 
-[목차](../README.md) | 이전: [8 Best-effort 전송과 UDP](../08-best-effort-udp/README.md) | 다음: 10 Reliable 프로토콜
+[목차](../README.md) | 이전: [8 Best-effort 전송과 UDP](../08-best-effort-udp/README.md) | 다음: [10 Reliable 프로토콜](../10-reliable/README.md)
 
 chapter3에서 두 벤더가 처음 만나는 장면을 보았다. 나중에 시작한 쪽이 멀티캐스트로 `DATA(p)`를 보내자, 먼저 시작해 있던 쪽이 그것을 받자마자 자기 `DATA(p)`를 유니캐스트로 돌려보냈다. chapter7에서는 그 DATA를 서브메시지와 ParameterList로 나누어 읽었다. 이 chapter는 그 안의 내용, 곧 참가자가 자기를 알리는 정보 (SPDPdiscoveredParticipantData)와 그것을 주고받는 규칙 [SPDP](../glossary.md#프로토콜) (Simple Participant Discovery Protocol)를 다룬다. 캡처의 `DATA(p)`를 파라미터 하나씩 읽고, 규격에서 각 파라미터와 lease 규칙을 확인한 뒤, 같은 정보를 쓰고 읽으며 참가자 목록을 유지하는 코드를 `mdds-rtps`에 쓴다.
 

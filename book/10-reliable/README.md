@@ -1,6 +1,6 @@
 # 10. Reliable 프로토콜
 
-[목차](../README.md) | 이전: 9 참가자 디스커버리 (SPDP) | 다음: 11 엔드포인트 디스커버리와 매칭 (SEDP)
+[목차](../README.md) | 이전: [9 참가자 디스커버리 (SPDP)](../09-spdp/README.md) | 다음: 11 엔드포인트 디스커버리와 매칭 (SEDP)
 
 chapter3에서 RELIABLE 캡처와 BEST_EFFORT 캡처를 견주어, RELIABLE일 때만 사용자 writer와 reader 사이에 HEARTBEAT와 ACKNACK이 오간다는 것을 보았다. 이 chapter는 그 두 서브메시지와 GAP이 무엇을 알리는지, writer와 reader가 무엇을 기억해야 빠진 샘플을 다시 받을 수 있는지를 다룬다. 캡처의 `HB 12-11`과 `ACKNACK 12/0`을 읽고, RTPS 규격의 상태 머신을 확인한 뒤, 같은 일을 하는 코드를 `mdds-rtps`의 `reliable` 모듈에 쓰고, 손실과 중복과 재정렬을 넣은 시험과 참고 캡처로 확인한다.
 
@@ -26,7 +26,10 @@ chapter9의 `my-code/`에 이어서 쓴다. chapter9를 건너뛰었으면 프�
 ```bash
 cp -R book/09-spdp/code my-code
 ```
-[합칠 때] chapter8, 9를 합친 뒤 이 명령과 이 chapter의 완성 코드 (`book/10-reliable/code/`)를 만들고, 아래 lab의 명령을 `my-code/`에서 다시 확인한다. 지금 이 chapter의 코드는 저장소의 [`crates/mdds-rtps/src/reliable/`](../../crates/mdds-rtps/src/reliable/)에 있다.
+이 chapter는 `my-code/crates/mdds-rtps/src/`에 디렉터리 `reliable/`을, `my-code/crates/mdds-rtps/tests/`에 시험 둘을 새로 만들고, Lab 10-5에서 `my-code/crates/mdds/`의 `Participant`를 고치고 예제 `reliable`을 더한다. 명령은 `my-code/`에서 실행한다. 완성 코드는 이 chapter의 `code/`에 있고, 자기 코드와 견줄 때는 프로젝트 디렉터리에서 diff한다.
+```bash
+diff -r my-code/crates book/10-reliable/code/crates
+```
 
 ## 2. 캡처에서 보기
 
@@ -265,9 +268,7 @@ reliable-cyclone-pub에서 Cyclone이 `0/0`에 답하지 않은 것은 bitmapBas
 | `reader.rs` | `StatefulReader`, `ReaderConfig`, `WriterProxyConfig` | 3.4절. `matched_writer_add` / `remove`, `handle_data`, `handle_heartbeat`, `handle_gap`, `poll`, `next_deadline` |
 | `mod.rs` | `Transmit`, `Ignored` | 출력 묶음과 무시한 이유, Count 비교 |
 
-writer는 HistoryCache를 갖지 않는다. change를 넣고 지우는 것은 호출하는 쪽이고, writer는 `poll`할 때 trait `WriterHistory` (번호로 change 찾기, 가장 작은 번호, 가장 큰 번호, 어떤 번호 다음 번호)로 빌려 본다.
-
-[합칠 때] `WriterHistory`와 `CacheChange`는 지금 `reliable/chapter8_stand_in.rs`의 임시 정의를 쓴다. chapter8의 HistoryCache로 바꾸고 이 문단을 고친다.
+writer는 HistoryCache를 갖지 않는다. change를 넣고 지우는 것은 호출하는 쪽이고, writer는 `poll`할 때 trait `WriterHistory` (번호로 change 찾기, 가장 작은 번호, 가장 큰 번호, 어떤 번호 다음 번호)로 빌려 본다. `mod.rs`가 chapter8의 `HistoryCache`에 이 trait를 구현한다. writer의 HistoryCache에는 그 writer의 change만 있으므로 번호만으로 찾는다. change는 chapter8의 `CacheChange`이고, reader가 전달하는 것도 같은 타입이다.
 
 `Ignored`는 다음과 같다. `Invalid`일 때만 드라이버가 메시지의 나머지를 버린다 (3.8절).
 
@@ -486,7 +487,109 @@ test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 ### 5.2 Lab 10-5: mdds 둘의 reliable 통신
 
-[합칠 때] chapter8의 UDP 드라이버에 `reliable` 모듈을 붙인 뒤 쓴다. 받은 메시지를 `Receiver`로 읽으며 `handle_*`에 넘기고, `Ignored::Invalid`이면 메시지의 나머지를 버리고, `next_deadline()`에 `poll(now)`하고, `Transmit::to_message`의 바이트를 `locators`로 보낸다. 이 lab은 아직 실행하지 않았다. 기대 결과는 실행한 뒤 그 출력으로 쓴다.
+#### 5.2.1 목표
+
+`reliable` 모듈을 chapter8, 9의 UDP 드라이버 (`Participant`)에 연결하고, mdds 컨테이너 둘이 실제 UDP로 번호 1-100을 주고받는다. 발행자 쪽에서 나가는 패킷의 20%를 버려도 구독자가 순서대로 빠짐없이 받는지, 그때 캡처에 무엇이 보이는지 본다.
+
+#### 5.2.2 준비
+
+Lab 10-4를 마친 `my-code/`다. mdds 컨테이너 `mdds1`, `mdds2` (chapter8 4.3.2)를 쓴다. 손실은 Linux의 `tc netem`으로 넣는다. 컨테이너 안에서 `tc`를 쓰려면 NET_ADMIN 권한이 필요하고, `docker/compose.yaml`의 mdds 서비스에 들어 있다.
+
+엔드포인트 디스커버리 (SEDP)는 chapter11이다. 그래서 이 lab의 예제는 임시 규칙으로 매칭한다. SPDP로 mdds 참가자 (vendorId 02 48)를 발견하면, 그 참가자의 첫 사용자 엔드포인트 (writer `00 00 01 02`, reader `00 00 01 07`)와 매칭하고 그 참가자의 기본 유니캐스트 로케이터로 보낸다. 참가자가 사라지면 매칭을 푼다. 이 규칙은 예제에만 있고 라이브러리에는 없다.
+
+#### 5.2.3 절차
+
+1. `crates/mdds/src/participant.rs`에 reliable 엔드포인트를 더한다.
+   - `create_reliable_writer`, `create_reliable_reader`: `StatefulWriter`와 그 HistoryCache (chapter8의 `HistoryCache`), `StatefulReader`와 전달된 change의 큐를 둔다.
+   - `match_remote_reader`, `match_remote_writer` (와 `unmatch_*`): SEDP 대신 응용이 상대의 GUID와 로케이터를 넣는다.
+   - `write_reliable`: `to_payload`, `new_change`, `add_change` 뒤 바로 처리한다. `take_reliable`: 전달된 change를 `from_payload`로 꺼내고, 없으면 기다린다. `unacked_changes`: 아직 확인받지 못한 change의 수.
+   - 받은 메시지는 `Receiver`로 읽으며 ACKNACK을 writer에, DATA, HEARTBEAT, GAP을 reader에 넘긴다. 내장 writer의 DATA는 넘기지 않는다 (chapter9). 어느 엔드포인트든 `Ignored::Invalid`를 돌려주면 그 메시지의 나머지를 버린다 (3.8절).
+   - chapter9의 `process_pending`이 SPDP 다음에 writer와 reader의 `next_deadline()`을 보고, 지났으면 `poll(now)`해 `Transmit::to_message`의 바이트를 `locators`로 보낸다. 그 뒤 모든 reader가 확인한 change를 HistoryCache에서 지운다 (KEEP_ALL에 해당. HISTORY는 chapter13). 기다릴 때는 SPDP와 reliable 엔드포인트의 다음 할 일 가운데 이른 시각까지 기다린다.
+
+   `code/crates/mdds/src/participant.rs`
+   ```rust
+   for (writer, cache) in &mut self.reliable_writers {
+       if writer.next_deadline().is_some_and(|at| at <= now) {
+           let transmits = writer.poll(now, &*cache);
+           send_reliable(&self.transport, header, &transmits);
+       }
+       while let Some(min) = cache.seq_num_min() {
+           if !writer.is_acked_by_all(min) {
+               break;
+           }
+           cache.remove_change(writer.guid(), min);
+       }
+   }
+   ```
+   시험 `reliable_samples_arrive_in_order_over_udp`는 같은 프로세스의 참가자 둘을 서로 매칭하고 루프백으로 20개를 보낸다. 20개가 순서대로 오고, 그 뒤 writer의 HistoryCache가 빈다.
+2. 예제 `crates/mdds/examples/reliable.rs`를 쓴다. `sub`는 reliable reader를 만들고 받은 번호를 모은 뒤 끝날 때 몇 개를, 순서대로 빠짐없이 받았는지 출력한다. `pub`는 매칭된 reader가 생길 때까지 기다리고, 번호를 쓰고, 모두 확인받을 때까지 기다린 뒤 끝난다. 확인받기 전에 끝나면 잃은 샘플을 다시 보낼 수 없기 때문이다. 매칭은 5.2.2절의 임시 규칙이다.
+3. `my-code/`에서 검사를 실행한 뒤, `docker/`에서 이미지를 다시 빌드하고 컨테이너를 시작한다.
+   ```bash
+   cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
+   cd ../docker
+   docker compose build --build-arg WORKSPACE=my-code tools
+   docker compose up -d --force-recreate mdds1 mdds2
+   ```
+4. 손실 없이. 터미널 둘을 쓰고 모두 `docker/`에서 실행한다. 구독자를 먼저 시작한다.
+   ```bash
+   # 터미널 1
+   docker compose exec mdds1 reliable sub --interface 172.28.0.20 --seconds 15
+   # 터미널 2
+   docker compose exec mdds2 reliable pub --interface 172.28.0.21 --count 100 --period-ms 20
+   ```
+5. 20% 손실. mdds2의 eth0에서 나가는 패킷의 20%를 버리고 4단계를 되풀이한 뒤, 손실을 지운다.
+   ```bash
+   docker compose exec mdds2 tc qdisc add dev eth0 root netem loss 20%
+   # 4단계의 터미널 1, 2
+   docker compose exec mdds2 tc qdisc del dev eth0 root
+   ```
+6. 비교. 손실을 다시 건 채로 chapter8의 best-effort 예제를 실행한다.
+   ```bash
+   # 터미널 1
+   docker compose exec mdds1 shapes sub --interface 172.28.0.20 --seconds 6
+   # 터미널 2
+   docker compose exec mdds2 shapes pub --interface 172.28.0.21 --peer 172.28.0.20:7411 --count 100 --period-ms 20
+   ```
+
+참고 캡처 [`reliable`](../../captures/mdds-mdds/README.md#reliable)과 [`reliable-loss`](../../captures/mdds-mdds/README.md#reliable-loss)는 4, 5단계를 `docker/capture-reliable-scenario.ts`로 실행해 mdds1 (구독자)에서 캡처한 것이다. 손실은 mdds2에서 나갈 때 일어나므로, 버린 패킷은 캡처에 없다.
+
+#### 5.2.4 기대 결과
+
+`cargo test --workspace`가 통과한다.
+
+4단계와 5단계 모두 구독자는 1-100을 순서대로 빠짐없이 받는다. 아래는 5단계 참고 캡처의 출력이다 (guidPrefix의 프로세스 ID 자리는 실행마다 다르다). 발행자는 마지막을 쓴 때 32개를 아직 확인받지 못했고, 약 1초 뒤 모두 확인받았다. 4단계에서는 같은 자리가 `unacked 4`, 0.4초 뒤 `unacked 0`이었다.
+```
+participantId 0, guidPrefix 0248ac1c00150000004e0000, unicast 172.28.0.21:7411
+writer 0248ac1c00150000004e0000:00000102
+  0.101s matched reader 0248ac1c00140000009b0000:00000107
+  2.410s wrote 100 samples, unacked 32
+  3.431s unacked 0
+```
+```
+participantId 0, guidPrefix 0248ac1c00140000009b0000, unicast 172.28.0.20:7411
+reader 0248ac1c00140000009b0000:00000107
+  1.238s matched writer 0248ac1c00150000004e0000:00000102
+  4.669s unmatched 0248ac1c00150000004e0000
+received 100, first Some(1), last Some(100), in order without gaps: true
+```
+마지막 줄의 `unmatched`는 발행자가 끝나며 보낸 떠남 (chapter9)이다.
+
+캡처에서 보이는 것 (자세한 흐름은 캡처 README):
+- 손실 없을 때 (`reliable`, 136 프레임): DATA마다 HEARTBEAT가 붙고 (4.1절의 piggyback), ACKNACK은 5개뿐이다. reader는 HEARTBEAT를 받고 heartbeatResponseDelay (500 ms, 3.5절) 뒤에 답하므로, 20 ms마다 오는 HEARTBEAT에 ACKNACK은 약 0.5초마다 하나다 (1.72, 2.22, 2.73, 3.24, 3.74초). 모두 bitmap이 비어 있다 (`25/0`, `49/0`, ...).
+- 20% 손실 (`reliable-loss`, 116 프레임): 처음 도착한 DATA는 75개다. 첫 ACKNACK (프레임 28, 1.745초)은 bitmapBase 8, numBits 14로 빠진 번호를 요청한다. 그 0.2초 뒤 (nackResponseDelay 200 ms) 프레임 38이 8, 10, 14, 17, 21을 DATA 다섯으로 한 메시지에 다시 보내고, 끝에 `HB 8-31`을 붙인다. firstSN이 8인 것은 7까지는 확인받아 HistoryCache에서 지웠기 때문이다. 재전송도 잃을 수 있으므로 같은 일이 네 번 더 일어나고 (프레임 59, 82, 98, 100), 1-100이 캡처에 한 번씩 모두 나타난다. GAP은 없다. 지운 change가 없기 때문이다.
+
+6단계의 best-effort 구독자는 같은 손실에서 `accepted 81, lost 18`을 출력한다 (참고 캡처를 만들 때의 한 번 실행). 잃은 샘플은 그대로 없다. `not for this reader`는 발행자의 SPDP DATA다 (chapter9).
+
+#### 5.2.5 확인 질문
+
+- 5단계에서 발행자가 마지막 샘플을 쓰자마자 끝난다면 (2단계의 "모두 확인받을 때까지 기다린다"가 없다면) 구독자는 무엇을 받는가?
+- 손실을 mdds2가 아니라 mdds1 (구독자)에서 나가는 패킷에 걸면 무엇이 사라지고, 발행자의 동작은 어떻게 달라지는가?
+
+#### 5.2.6 실패하면
+
+- 구독자가 `received 0`이거나 앞 번호가 빠졌다면 구독자를 발행자보다 먼저 시작했는지 본다. 발행자는 mdds 참가자를 하나 찾으면 쓰기 시작하고, 그 뒤에 매칭된 reader에게는 앞의 샘플을 보내지 않는다 (VOLATILE, 3.7절). 발행자가 `no mdds reader found`로 끝나면 구독자가 실행 중이 아니었거나 `--interface`를 빠뜨린 것이다 (chapter9 5.2.6).
+- `tc`가 `Operation not permitted`면 컨테이너에 NET_ADMIN 권한이 없다. `docker compose up -d --force-recreate mdds1 mdds2`로 다시 만든다.
+- `tc qdisc add`가 `File exists`면 앞의 손실을 지우지 않은 것이다. `tc qdisc del dev eth0 root`를 먼저 실행한다.
 
 벤더와의 reliable 상호운용은 SEDP로 엔드포인트를 매칭하는 chapter11에서 처음 일어난다.
 

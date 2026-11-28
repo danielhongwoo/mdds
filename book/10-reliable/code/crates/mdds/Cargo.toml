@@ -1,0 +1,14 @@
+[package]
+name = "mdds"
+description = "사용자 API와 UDP transport (chapter8부터)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+mdds-cdr = { path = "../mdds-cdr" }
+mdds-rtps = { path = "../mdds-rtps" }
+# SO_REUSEADDR / SO_REUSEPORT를 bind 전에 걸기 위해서다. std의 UdpSocket은 이 옵션을 열지 않는다.
+socket2 = { version = "0.6", features = ["all"] }

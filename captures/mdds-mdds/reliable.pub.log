@@ -1,0 +1,5 @@
+participantId 0, guidPrefix 0248ac1c00150000001a0000, unicast 172.28.0.21:7411
+writer 0248ac1c00150000001a0000:00000102
+  0.100s matched reader 0248ac1c0014000000200000:00000107
+  2.224s wrote 100 samples, unacked 4
+  2.633s unacked 0
