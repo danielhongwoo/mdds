@@ -41,27 +41,28 @@ pub fn read_mdds_capture(name: &str) -> Vec<Datagram> {
 }
 
 /// `captures/<dir>/<name>.pcap`의 UDP 데이터그램 전부.
+fn read_capture_in(dir: &str, name: &str) -> Vec<Datagram> {
+    read_pcap(&capture_bytes(dir, name))
+}
+
+/// `captures/<dir>/<name>.pcap` 파일의 바이트.
 ///
 /// 캡처 디렉터리는 이 crate에서 위로 올라가며 찾는다. 저장소의 `crates/`, 독자의 `my-code/`,
 /// chapter의 `code/` 어디에서 실행해도 같은 캡처를 읽기 위해서다.
-fn read_capture_in(dir: &str, name: &str) -> Vec<Datagram> {
+fn capture_bytes(dir: &str, name: &str) -> Vec<u8> {
     let file = format!("captures/{dir}/{name}.pcap");
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .ancestors()
         .map(|dir| dir.join(&file))
         .find(|path| path.is_file())
         .unwrap_or_else(|| panic!("{file}을 찾을 수 없다"));
-    let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-    read_pcap(&bytes)
+    std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
 /// `captures/cyclone-fastdds/<name>.pcap`의 프레임마다 캡처 시작부터 흐른 시간
 /// (Wireshark의 `frame.time_relative`). 인덱스 0이 프레임 1이다 (chapter9에서 더함).
 pub fn read_capture_times(name: &str) -> Vec<std::time::Duration> {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../captures/cyclone-fastdds")
-        .join(format!("{name}.pcap"));
-    let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let bytes = capture_bytes("cyclone-fastdds", name);
     // pcap 레코드 헤더: ts_sec 4, ts_usec 4, incl_len 4, orig_len 4 (마이크로초 해상도)
     let mut times = Vec::new();
     let mut pos = 24;

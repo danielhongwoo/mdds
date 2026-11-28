@@ -1,17 +1,25 @@
-//! 참가자 하나: UDP 드라이버와 mdds-rtps의 writer / reader를 잇는다.
+//! 참가자 하나: UDP 드라이버와 mdds-rtps의 writer / reader, SPDP를 잇는다.
 //!
-//! chapter8의 최소 API다. 디스커버리가 없으므로 writer가 보낼 곳 (로케이터)은 응용이 직접
-//! 넣는다. 엔티티는 번호 (handle)로 가리킨다. DCPS의 DataWriter / DataReader API는
-//! chapter11과 chapter14에서 만든다.
+//! chapter8의 최소 API에 chapter9의 참가자 디스커버리 (SPDP)를 더했다. 엔드포인트 디스커버리
+//! (SEDP)가 없으므로 writer가 보낼 곳 (로케이터)은 아직 응용이 직접 넣는다. 엔티티는 번호
+//! (handle)로 가리킨다. DCPS의 DataWriter / DataReader API는 chapter11과 chapter14에서 만든다.
+//!
+//! 스레드를 따로 두지 않는다. 받은 데이터그램 처리, SPDP 공지와 lease 만료는 응용이
+//! [`Participant::take`], [`Participant::write`], [`Participant::run_for`]를 부를 때 한다.
 
+use std::collections::VecDeque;
 use std::io;
 use std::net::Ipv4Addr;
 use std::time::{Duration, Instant};
 
 use mdds_cdr::{CdrDeserialize, CdrSerialize, Endianness, from_payload, to_payload};
+use mdds_rtps::discovery::{
+    BuiltinEndpointSet, DiscoveredParticipant, ParticipantData, Spdp, SpdpConfig, SpdpEvent,
+    Transmit, spdp_default_multicast_locator,
+};
 use mdds_rtps::{
     BestEffortReader, ChangeKind, DataOutcome, EntityId, Guid, GuidPrefix, Locator, MDDS_VENDOR_ID,
-    SequenceNumber, StatelessWriter,
+    Message, OutgoingMessage, Receiver, SequenceNumber, StatelessWriter, Submessage, qos,
 };
 
 use crate::udp::{UdpConfig, UdpTransport};
@@ -49,6 +57,29 @@ pub struct ReaderStats {
     pub malformed: u64,
 }
 
+/// 참가자 디스커버리 (SPDP) 설정 (chapter9).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DiscoveryConfig {
+    /// 공지에 싣는 leaseDuration. 이 기간 동안 소식이 없으면 상대가 이 참가자를 지운다.
+    pub lease_duration: Duration,
+    /// 공지 주기. lease_duration보다 짧아야 한다 (RTPS 2.5 Sec. 8.5.3.1).
+    pub resend_period: Duration,
+    /// 기본 멀티캐스트 로케이터 말고도 공지를 보낼 유니캐스트 로케이터 (Sec. 8.5.3.1의 미리 정한
+    /// 로케이터 목록). 멀티캐스트가 닿지 않는 상대의 메타트래픽 유니캐스트 로케이터를 적는다.
+    pub initial_peers: Vec<Locator>,
+}
+
+impl Default for DiscoveryConfig {
+    /// lease 10초, 공지 3초, 추가 로케이터 없음. 공지 하나를 잃어도 lease 안에 두 번 더 간다.
+    fn default() -> Self {
+        DiscoveryConfig {
+            lease_duration: Duration::from_secs(10),
+            resend_period: Duration::from_secs(3),
+            initial_peers: Vec::new(),
+        }
+    }
+}
+
 /// 참가자.
 #[derive(Debug)]
 pub struct Participant {
@@ -57,23 +88,39 @@ pub struct Participant {
     writers: Vec<StatelessWriter>,
     readers: Vec<(BestEffortReader, ReaderStats)>,
     next_entity_key: u32,
+    spdp: Spdp,
+    /// `Spdp`에 넘기는 시각의 기준. `now`는 이때부터 흐른 시간이다.
+    started: Instant,
+    events: VecDeque<SpdpEvent>,
 }
 
 impl Participant {
-    /// UDP 소켓을 열고 참가자를 만든다.
+    /// UDP 소켓을 열고 참가자를 만든다. 디스커버리는 [`DiscoveryConfig::default`]다.
     pub fn new(config: UdpConfig) -> io::Result<Self> {
+        Self::with_discovery(config, DiscoveryConfig::default())
+    }
+
+    /// UDP 소켓을 열고 참가자를 만든다. 첫 SPDP 공지는 처음 `take`, `write`, `run_for`를 부를
+    /// 때 나간다.
+    pub fn with_discovery(config: UdpConfig, discovery: DiscoveryConfig) -> io::Result<Self> {
         let transport = UdpTransport::open(config)?;
         let guid_prefix = guid_prefix(
             transport.config().interface,
             std::process::id(),
             transport.participant_id(),
         );
+        let (local, spdp_config) = spdp_setup(&transport, guid_prefix, discovery)?;
+        let started = Instant::now();
+        let spdp = Spdp::new(local, spdp_config, Duration::ZERO).map_err(io::Error::other)?;
         Ok(Participant {
             guid_prefix,
             transport,
             writers: Vec::new(),
             readers: Vec::new(),
             next_entity_key: 1,
+            spdp,
+            started,
+            events: VecDeque::new(),
         })
     }
 
@@ -91,6 +138,36 @@ impl Participant {
 
     pub fn multicast_locator(&self) -> Option<Locator> {
         self.transport.multicast_locator()
+    }
+
+    pub fn metatraffic_unicast_locator(&self) -> Locator {
+        self.transport.metatraffic_unicast_locator()
+    }
+
+    /// 지금 아는 다른 참가자들 (SPDP).
+    pub fn discovered_participants(&self) -> impl Iterator<Item = &DiscoveredParticipant> {
+        self.spdp.participants()
+    }
+
+    /// 마지막으로 부른 뒤에 참가자 목록에 생긴 일 (발견, 바뀜, 지움).
+    pub fn take_discovery_events(&mut self) -> Vec<SpdpEvent> {
+        self.events.drain(..).collect()
+    }
+
+    /// `duration` 동안 받은 데이터그램을 처리하고 SPDP 공지와 lease 만료를 챙긴다. 샘플은
+    /// reader의 HistoryCache에 쌓이고 다음 `take`가 꺼낸다.
+    pub fn run_for(&mut self, duration: Duration) {
+        let deadline = Instant::now() + duration;
+        loop {
+            self.process_pending();
+            let now = Instant::now();
+            if now >= deadline {
+                return;
+            }
+            if let Some(datagram) = self.transport.recv_timeout(self.wait_until(deadline) - now) {
+                self.dispatch(&datagram.bytes);
+            }
+        }
     }
 
     /// best-effort writer를 만든다. 사용자 writer (key 있음, entityKind 0x02)다
@@ -147,6 +224,7 @@ impl Participant {
         for message in &messages {
             self.transport.send(message)?;
         }
+        self.process_pending();
         Ok(seq)
     }
 
@@ -161,9 +239,7 @@ impl Participant {
     ) -> Vec<Sample<T>> {
         let deadline = Instant::now() + timeout;
         loop {
-            while let Some(datagram) = self.transport.try_recv() {
-                self.dispatch(&datagram.bytes);
-            }
+            self.process_pending();
             let samples = self.drain(reader);
             if !samples.is_empty() {
                 return samples;
@@ -172,9 +248,9 @@ impl Participant {
             if now >= deadline {
                 return samples;
             }
-            match self.transport.recv_timeout(deadline - now) {
-                Some(datagram) => self.dispatch(&datagram.bytes),
-                None => return Vec::new(),
+            // SPDP의 다음 할 일 (공지, lease 만료)이 먼저 오면 그때 깨어난다.
+            if let Some(datagram) = self.transport.recv_timeout(self.wait_until(deadline) - now) {
+                self.dispatch(&datagram.bytes);
             }
         }
     }
@@ -183,7 +259,46 @@ impl Participant {
         self.readers[reader.0].1
     }
 
+    /// 이미 도착한 데이터그램을 모두 처리하고, 시각이 된 SPDP 일을 하고, 보낼 것을 보낸다.
+    fn process_pending(&mut self) {
+        while let Some(datagram) = self.transport.try_recv() {
+            self.dispatch(&datagram.bytes);
+        }
+        let now = self.now();
+        if now >= self.spdp.next_timeout() {
+            let events = self.spdp.handle_timeout(now);
+            self.events.extend(events);
+        }
+        while let Some(transmit) = self.spdp.poll_transmit() {
+            self.send_transmit(&transmit);
+        }
+    }
+
+    /// `deadline`과 SPDP의 다음 할 일 가운데 이른 시각.
+    fn wait_until(&self, deadline: Instant) -> Instant {
+        deadline.min(self.started + self.spdp.next_timeout())
+    }
+
+    fn now(&self) -> Duration {
+        self.started.elapsed()
+    }
+
+    /// SPDP가 만든 메시지를 목적지마다 보낸다. UDPv4가 아닌 로케이터 (예: Fast DDS가 알리는
+    /// 공유 메모리 로케이터)는 건너뛴다. 보내기 실패도 건너뛴다: 다음 공지가 다시 간다.
+    fn send_transmit(&self, transmit: &Transmit) {
+        for locator in &transmit.destinations {
+            if locator.kind != Locator::KIND_UDPV4 {
+                continue;
+            }
+            let _ = self.transport.send(&OutgoingMessage {
+                locator: *locator,
+                bytes: transmit.message.clone(),
+            });
+        }
+    }
+
     fn dispatch(&mut self, bytes: &[u8]) {
+        self.dispatch_discovery(bytes);
         for (reader, stats) in &mut self.readers {
             match reader.receive(bytes) {
                 Ok(outcomes) => {
@@ -202,6 +317,34 @@ impl Participant {
                 Err(_) => stats.malformed += 1,
             }
         }
+    }
+
+    /// 받은 메시지에서 SPDP DATA를 `Spdp`에 넘기고, 보낸 참가자의 lease를 새로 고친다.
+    ///
+    /// lease는 그 참가자의 어떤 메시지든 받으면 새로 고친다 (chapter9 3.6절의 저자 결정).
+    /// 읽을 수 없는 메시지와 SPDP DATA가 아닌 서브메시지는 여기서 무시한다.
+    fn dispatch_discovery(&mut self, bytes: &[u8]) {
+        let Ok((header, submessages)) = Message::parse(bytes) else {
+            return;
+        };
+        let now = self.now();
+        let mut receiver = Receiver::new(&header, self.guid_prefix);
+        for submessage in submessages {
+            let Ok(submessage) = submessage else {
+                break;
+            };
+            receiver.apply(&submessage);
+            if let Submessage::Data(data) = &submessage
+                && data.writer_id == EntityId::SPDP_BUILTIN_PARTICIPANT_ANNOUNCER
+            {
+                let source = receiver.source_guid(data.writer_id).prefix;
+                // 자기 공지 (multicast loopback), 다른 도메인 등은 오류로 오고 무시한다.
+                if let Ok(Some(event)) = self.spdp.handle_data(source, data, now) {
+                    self.events.push_back(event);
+                }
+            }
+        }
+        self.spdp.renew_lease(&header.guid_prefix, now);
     }
 
     fn drain<T: CdrDeserialize>(&mut self, reader: ReaderHandle) -> Vec<Sample<T>> {
@@ -230,6 +373,56 @@ impl Participant {
             entity_id: EntityId([a, b, c, entity_kind]),
         }
     }
+}
+
+impl Drop for Participant {
+    /// 떠난다고 알린다 (DATA(p[UD]), RTPS 2.5 Sec. 9.6.3.2). 상대는 lease를 기다리지 않고
+    /// 이 참가자를 지운다.
+    fn drop(&mut self) {
+        if let Ok(transmit) = self.spdp.leave() {
+            self.send_transmit(&transmit);
+        }
+    }
+}
+
+/// 이 참가자의 SPDP 공지 내용 (SPDPdiscoveredParticipantData)과 SPDP 설정.
+fn spdp_setup(
+    transport: &UdpTransport,
+    guid_prefix: GuidPrefix,
+    discovery: DiscoveryConfig,
+) -> io::Result<(ParticipantData, SpdpConfig)> {
+    let config = transport.config();
+    let mut local = ParticipantData::new(guid_prefix, MDDS_VENDOR_ID);
+    local.domain_id = Some(config.domain_id);
+    local.metatraffic_unicast_locators = vec![transport.metatraffic_unicast_locator()];
+    local.metatraffic_multicast_locators = transport
+        .metatraffic_multicast_locator()
+        .into_iter()
+        .collect();
+    local.default_unicast_locators = vec![transport.unicast_locator()];
+    local.default_multicast_locators = transport.multicast_locator().into_iter().collect();
+    // SEDP는 chapter11이다. 지금은 SPDP의 두 엔드포인트만 있다.
+    local.available_builtin_endpoints = BuiltinEndpointSet(
+        BuiltinEndpointSet::PARTICIPANT_ANNOUNCER | BuiltinEndpointSet::PARTICIPANT_DETECTOR,
+    );
+    local.lease_duration = qos::Duration::Finite(discovery.lease_duration).into();
+
+    // RTPS 2.5 Sec. 9.6.2.4: 미리 정한 로케이터 목록에는 기본 멀티캐스트 로케이터가 들어간다.
+    // 멀티캐스트를 쓰지 않도록 설정했으면 (`multicast_group: None`) 뺀다.
+    let mut announcement_locators = Vec::new();
+    if config.multicast_group.is_some() {
+        let default = spdp_default_multicast_locator(&config.ports, config.domain_id)
+            .ok_or_else(|| io::Error::other("SPDP multicast port does not fit in 16 bits"))?;
+        announcement_locators.push(default);
+    }
+    announcement_locators.extend(discovery.initial_peers);
+    let spdp_config = SpdpConfig {
+        domain_id: config.domain_id,
+        domain_tag: String::new(),
+        resend_period: discovery.resend_period,
+        announcement_locators,
+    };
+    Ok((local, spdp_config))
 }
 
 /// GuidPrefix 12바이트: 벤더 ID 2 (Sec. 9.3.1.5) + IPv4 주소 4 + 프로세스 ID 4 + participantId 2.
@@ -282,6 +475,61 @@ mod tests {
         assert_eq!(
             publisher.writer_guid(writer).prefix,
             publisher.guid_prefix()
+        );
+        // 두 참가자가 주고받은 SPDP DATA는 사용자 reader가 받지 않는다.
+        assert_eq!(sub.reader_stats(reader).ignored, 0);
+    }
+
+    #[test]
+    fn participants_discover_each_other_and_see_the_other_leave() {
+        // 루프백의 멀티캐스트는 운영체제마다 다르므로 (Linux의 lo에는 MULTICAST 플래그가 없다)
+        // 공지를 participantId 0, 1의 메타트래픽 유니캐스트 포트로 보낸다.
+        // 7400 + 250 * 206 + 10 + 2 * participantId
+        let peers = vec![
+            Locator::udpv4(Ipv4Addr::LOCALHOST, 58910),
+            Locator::udpv4(Ipv4Addr::LOCALHOST, 58912),
+        ];
+        let config = UdpConfig {
+            domain_id: 206,
+            multicast_group: None,
+            ..UdpConfig::default()
+        };
+        let discovery = DiscoveryConfig {
+            initial_peers: peers,
+            ..DiscoveryConfig::default()
+        };
+        let mut a = Participant::with_discovery(config.clone(), discovery.clone()).unwrap();
+        let mut b = Participant::with_discovery(config, discovery).unwrap();
+        let (a_prefix, b_prefix) = (a.guid_prefix(), b.guid_prefix());
+
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while Instant::now() < deadline
+            && (a.discovered_participants().count() == 0
+                || b.discovered_participants().count() == 0)
+        {
+            a.run_for(Duration::from_millis(50));
+            b.run_for(Duration::from_millis(50));
+        }
+        assert_eq!(a.take_discovery_events(), [SpdpEvent::Discovered(b_prefix)]);
+        assert_eq!(b.take_discovery_events(), [SpdpEvent::Discovered(a_prefix)]);
+        let seen = b.discovered_participants().next().unwrap();
+        assert_eq!(seen.data.vendor_id, MDDS_VENDOR_ID);
+        assert_eq!(
+            seen.data.metatraffic_unicast_locators,
+            [a.metatraffic_unicast_locator()]
+        );
+
+        drop(a);
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while Instant::now() < deadline && b.discovered_participants().count() > 0 {
+            b.run_for(Duration::from_millis(50));
+        }
+        assert_eq!(
+            b.take_discovery_events(),
+            [SpdpEvent::Removed {
+                guid_prefix: a_prefix,
+                reason: mdds_rtps::discovery::RemovalReason::Left,
+            }]
         );
     }
 }

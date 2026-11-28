@@ -13,16 +13,24 @@ use std::collections::{BTreeMap, VecDeque};
 
 use mdds_cdr::Endianness;
 
-use super::chapter8_stand_in::data_message;
 use super::participant_data::{
     ParticipantData, ParticipantDataError, is_known as is_known_participant_pid,
     parameter_list_payload, pid, read_participant_guid,
 };
-use crate::message::MessageError;
+use crate::message::{Header, Message, MessageError};
 use crate::parameter::{Parameter, ParameterList};
+use crate::port::{DEFAULT_MULTICAST_ADDRESS, PortMapping};
 use crate::qos;
-use crate::submessage::{Data, SerializedPayload};
-use crate::types::{EntityId, GuidPrefix, Locator, SequenceNumber};
+use crate::stateless_writer::MDDS_VENDOR_ID;
+use crate::submessage::{Data, SerializedPayload, Submessage};
+use crate::types::{EntityId, GuidPrefix, Locator, ProtocolVersion, SequenceNumber};
+
+/// DefaultMulticastLocator = {UDPv4, 239.255.0.1, PB + DG * domainId + d0} (RTPS 2.5 Sec. 9.6.2.4).
+/// 모든 참가자가 이 주소로 공지하고 이 주소에서 듣는다. 포트가 16비트를 넘으면 `None`.
+pub fn spdp_default_multicast_locator(ports: &PortMapping, domain_id: u32) -> Option<Locator> {
+    let port = ports.spdp_multicast_port(domain_id)?;
+    Some(Locator::udpv4(DEFAULT_MULTICAST_ADDRESS, u32::from(port)))
+}
 
 /// SPDP를 시작할 때 정하는 값.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -201,8 +209,7 @@ pub struct Spdp {
     /// 미리 만든 공지 메시지.
     announcement: Vec<u8>,
     next_announcement: Duration,
-    /// key는 GuidPrefix의 바이트다 (GuidPrefix에는 순서가 없어 BTreeMap의 key가 되지 않는다).
-    participants: BTreeMap<[u8; 12], DiscoveredParticipant>,
+    participants: BTreeMap<GuidPrefix, DiscoveredParticipant>,
     transmits: VecDeque<Transmit>,
 }
 
@@ -275,7 +282,7 @@ impl Spdp {
     }
 
     pub fn participant(&self, guid_prefix: &GuidPrefix) -> Option<&DiscoveredParticipant> {
-        self.participants.get(&guid_prefix.0)
+        self.participants.get(guid_prefix)
     }
 
     /// 받은 SPDP DATA를 반영한다. `source`는 그 메시지를 보낸 참가자 (Receiver의
@@ -307,7 +314,7 @@ impl Spdp {
             SpdpSample::NotAlive(guid_prefix) => {
                 Ok(self
                     .participants
-                    .remove(&guid_prefix.0)
+                    .remove(&guid_prefix)
                     .map(|_| SpdpEvent::Removed {
                         guid_prefix,
                         reason: RemovalReason::Left,
@@ -334,7 +341,7 @@ impl Spdp {
         }
 
         let guid_prefix = data.guid_prefix;
-        let event = match self.participants.get_mut(&guid_prefix.0) {
+        let event = match self.participants.get_mut(&guid_prefix) {
             Some(known) => {
                 known.last_refreshed = now;
                 if known.data == data {
@@ -354,7 +361,7 @@ impl Spdp {
                     });
                 }
                 self.participants.insert(
-                    guid_prefix.0,
+                    guid_prefix,
                     DiscoveredParticipant {
                         data,
                         last_refreshed: now,
@@ -372,7 +379,7 @@ impl Spdp {
     /// 규격은 공지를 받을 때 새로 고친다고만 적는다 (Sec. 8.5.3.2 Table 8.78, Sec. 8.5.3.3).
     /// mdds는 그 참가자의 어떤 메시지든 살아 있다는 증거로 본다 (저자 노트 9 결정).
     pub fn renew_lease(&mut self, guid_prefix: &GuidPrefix, now: Duration) -> bool {
-        match self.participants.get_mut(&guid_prefix.0) {
+        match self.participants.get_mut(guid_prefix) {
             Some(known) => {
                 known.last_refreshed = known.last_refreshed.max(now);
                 true
@@ -410,7 +417,7 @@ impl Spdp {
         expired
             .into_iter()
             .map(|guid_prefix| {
-                self.participants.remove(&guid_prefix.0);
+                self.participants.remove(&guid_prefix);
                 SpdpEvent::Removed {
                     guid_prefix,
                     reason: RemovalReason::LeaseExpired,
@@ -476,14 +483,28 @@ fn message_error(e: MessageError) -> ParticipantDataError {
     ParticipantDataError::Message(e)
 }
 
+/// DATA 서브메시지 하나를 담은 RTPS 메시지의 바이트. 헤더의 vendorId는 보내는 구현, 곧
+/// mdds다 (RTPS 2.5 Sec. 8.3.3.1.3).
+///
+/// INFO_TS는 붙이지 않는다. SPDP의 어느 동작도 source timestamp를 쓰지 않는다 (Sec. 8.5.3).
+fn data_message(guid_prefix: GuidPrefix, data: Data<'_>) -> Result<Vec<u8>, MessageError> {
+    Message {
+        header: Header {
+            version: ProtocolVersion::V2_5,
+            vendor_id: MDDS_VENDOR_ID,
+            guid_prefix,
+        },
+        submessages: vec![Submessage::Data(data)],
+    }
+    .encode()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::discovery::BuiltinEndpointSet;
-    use crate::discovery::chapter8_stand_in::{MDDS_VENDOR_ID, spdp_default_multicast_locator};
     use crate::duration::DurationT;
     use crate::message::Message;
-    use crate::submessage::Submessage;
     use core::net::Ipv4Addr;
 
     // mdds 참가자 둘. guidPrefix 앞 2바이트는 vendorId다 (RTPS 2.5 Sec. 9.3.1.5).
@@ -516,7 +537,9 @@ mod tests {
             domain_id: 0,
             domain_tag: String::new(),
             resend_period: secs(3),
-            announcement_locators: vec![spdp_default_multicast_locator(0)],
+            announcement_locators: vec![
+                spdp_default_multicast_locator(&PortMapping::DEFAULT, 0).unwrap(),
+            ],
         }
     }
 
@@ -553,7 +576,10 @@ mod tests {
         assert_eq!(a.next_timeout(), Duration::ZERO);
         assert!(a.handle_timeout(Duration::ZERO).is_empty());
         let t = a.poll_transmit().unwrap();
-        assert_eq!(t.destinations, [spdp_default_multicast_locator(0)]);
+        assert_eq!(
+            t.destinations,
+            [spdp_default_multicast_locator(&PortMapping::DEFAULT, 0).unwrap()]
+        );
         assert!(a.poll_transmit().is_none());
         assert_eq!(a.next_timeout(), secs(3));
         a.handle_timeout(secs(2));
@@ -745,7 +771,10 @@ mod tests {
         // 멀티캐스트와, 아는 참가자 A의 유니캐스트로.
         assert_eq!(
             leave.destinations,
-            [spdp_default_multicast_locator(0), unicast(1)]
+            [
+                spdp_default_multicast_locator(&PortMapping::DEFAULT, 0).unwrap(),
+                unicast(1)
+            ]
         );
         let message = Message::decode(&leave.message).unwrap();
         let Submessage::Data(data) = &message.submessages[0] else {

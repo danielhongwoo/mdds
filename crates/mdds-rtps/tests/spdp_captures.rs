@@ -13,12 +13,13 @@ use std::time::Duration;
 use common::{Datagram, frame, read_capture, read_capture_times};
 use mdds_cdr::Endianness;
 use mdds_rtps::discovery::{
-    BuiltinEndpointSet, MDDS_VENDOR_ID, ParticipantData, RemovalReason, Spdp, SpdpConfig,
-    SpdpEvent, SpdpSample, spdp_default_multicast_locator,
+    BuiltinEndpointSet, ParticipantData, RemovalReason, Spdp, SpdpConfig, SpdpEvent, SpdpSample,
+    spdp_default_multicast_locator,
 };
 use mdds_rtps::duration::DurationT;
 use mdds_rtps::{
-    Data, EntityId, GuidPrefix, Locator, Message, ParameterId, ParameterList, Submessage, VendorId,
+    Data, EntityId, GuidPrefix, Locator, MDDS_VENDOR_ID, Message, ParameterId, ParameterList,
+    PortMapping, Submessage, VendorId,
 };
 
 const CAPTURES: [&str; 10] = [
@@ -231,7 +232,9 @@ fn replay_lease_expiry(renew_on_any_message: bool) -> Duration {
         domain_id: 0,
         domain_tag: String::new(),
         resend_period: Duration::from_secs(30),
-        announcement_locators: vec![spdp_default_multicast_locator(0)],
+        announcement_locators: vec![
+            spdp_default_multicast_locator(&PortMapping::DEFAULT, 0).unwrap(),
+        ],
     };
     let mut spdp = Spdp::new(local, config, Duration::ZERO).unwrap();
     let mut cyclone = None;

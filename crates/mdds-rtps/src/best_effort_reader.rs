@@ -26,7 +26,8 @@ pub enum DataOutcome {
     /// 받은 DATA면 0이다.
     Accepted { lost: u64 },
     /// 이 reader에게 온 것이 아니다. INFO_DST가 다른 참가자를 가리키거나, readerId가
-    /// ENTITYID_UNKNOWN도 이 reader도 아니다 (Sec. 8.3.4, 8.3.8.2).
+    /// ENTITYID_UNKNOWN도 이 reader도 아니다 (Sec. 8.3.4, 8.3.8.2). 내장 writer의 DATA도
+    /// 여기에 든다.
     NotForThisReader,
     /// 그 writer에게서 이미 받은 번호 이하다. 중복이거나 순서가 뒤바뀐 것이라 버렸다
     /// (Sec. 8.4.12.1.2 T2).
@@ -87,7 +88,10 @@ impl BestEffortReader {
         if !data.is_valid() {
             return DataOutcome::Invalid;
         }
+        // 내장 writer (SPDP, SEDP 등)의 DATA는 readerId가 UNKNOWN이어도 사용자 reader의 것이
+        // 아니다. 사용자 reader와 짝지어지는 것은 사용자 writer뿐이다 (chapter9에서 더함).
         if !receiver.is_for_local_participant()
+            || data.writer_id.is_builtin()
             || (data.reader_id != EntityId::UNKNOWN && data.reader_id != self.guid.entity_id)
         {
             return DataOutcome::NotForThisReader;
@@ -299,6 +303,22 @@ mod tests {
             reader.receive(&to_this_participant).unwrap(),
             [DataOutcome::Accepted { lost: 0 }]
         );
+    }
+
+    #[test]
+    fn data_from_a_builtin_writer_is_not_taken() {
+        let mut reader = BestEffortReader::new(LOCAL);
+        // Cyclone은 멀티캐스트 SPDP DATA를 readerId UNKNOWN으로 보낸다 (chapter9).
+        let Submessage::Data(mut spdp) = data(EntityId::UNKNOWN, 1, b"xxxx") else {
+            unreachable!()
+        };
+        spdp.writer_id = EntityId::SPDP_BUILTIN_PARTICIPANT_ANNOUNCER;
+        let bytes = message(WRITER_PREFIX, vec![Submessage::Data(spdp)]);
+        assert_eq!(
+            reader.receive(&bytes).unwrap(),
+            [DataOutcome::NotForThisReader]
+        );
+        assert!(reader.reader_cache().is_empty());
     }
 
     #[test]

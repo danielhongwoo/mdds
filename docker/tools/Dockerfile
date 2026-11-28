@@ -3,6 +3,7 @@
 # mdds 워크스페이스의 도구와 예제를 담는 이미지.
 #   mcast-check  멀티캐스트 전달 확인 (chapter2). 설계: docs/environment/docker-network.md "검증 명령"
 #   shapes       mdds 예제 (crates/mdds/examples/shapes.rs, chapter8). mdds 컨테이너 mdds1-3 이 쓴다
+#   spdp         mdds 예제 (crates/mdds/examples/spdp.rs, chapter9). 발견한 참가자를 출력한다
 #
 # 빌드 컨텍스트는 저장소 루트다 (.dockerignore 가 워크스페이스만 남긴다).
 # 빌드: docker compose build tools   (docker/ 에서)
@@ -33,6 +34,9 @@ RUN test "$(rustc --version | cut -d' ' -f2)" = "$(sed -n 's/^channel = "\(.*\)"
  && mkdir /out \
  && cargo build --release --locked -p mdds --example shapes \
  && cp target/release/examples/shapes /out/ \
+ && if [ -f crates/mdds/examples/spdp.rs ]; then \
+      cargo build --release --locked -p mdds --example spdp && cp target/release/examples/spdp /out/; \
+    fi \
  && if [ -d tools/mcast-check ]; then \
       cargo build --release --locked -p mcast-check && cp target/release/mcast-check /out/; \
     fi
@@ -49,5 +53,5 @@ RUN apt-get update \
 COPY --from=build /out/ /usr/local/bin/
 WORKDIR /captures
 LABEL org.opencontainers.image.title="mdds tools" \
-      org.opencontainers.image.description="mdds tools and examples (mcast-check, shapes)"
+      org.opencontainers.image.description="mdds tools and examples (mcast-check, shapes, spdp)"
 CMD ["mcast-check", "--help"]
