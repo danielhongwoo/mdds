@@ -1,6 +1,6 @@
 # 7. RTPS 메시지
 
-[목차](../README.md) | 이전: [6 CDR 직렬화](../06-cdr/README.md) | 다음: 8 Best-effort 전송과 UDP
+[목차](../README.md) | 이전: [6 CDR 직렬화](../06-cdr/README.md) | 다음: [8 Best-effort 전송과 UDP](../08-best-effort-udp/README.md)
 
 chapter6에서 샘플 하나가 페이로드 32바이트가 되는 규칙을 만들었다. 그 페이로드는 네트워크에 혼자 나가지 않는다. chapter3에서 Wireshark의 Info 열에 `INFO_TS, DATA, HEARTBEAT`로 보이던 것처럼, UDP 데이터그램 하나에 [RTPS 메시지](../glossary.md#프로토콜) 하나가 들어 있고 그 안에 서브메시지 여러 개가 이어진다. 이 chapter는 그 바이트 구조를 다룬다. 캡처의 메시지를 바이트로 읽고, 규격에서 배치와 받는 쪽의 규칙을 확인한 뒤, 메시지를 읽고 쓰는 코드를 `mdds-rtps` crate에 쓰고, 캡처의 메시지 전부를 읽었다가 다시 써서 같은 바이트가 되는지 본다.
 

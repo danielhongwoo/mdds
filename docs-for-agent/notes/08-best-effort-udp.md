@@ -1,6 +1,6 @@
 # 저자 노트: Best-effort 전송 + UDP
 
-상태: 진행 중
+상태: 완료
 
 [roadmap](../roadmap.md) | chapter: 8 ([목차](../../book/README.md#목차)) | 본문: [book/08-best-effort-udp/README.md](../../book/08-best-effort-udp/README.md)
 
@@ -91,3 +91,4 @@
 - 2026-11-17: `mdds-rtps` (history, port, stateless_writer, best_effort_reader), `mdds` (udp, participant, 예제) 구현, Lab 8-3을 Mac에서 실행 -> [본문](../../book/08-best-effort-udp/README.md)
 - 2026-11-17: vendorId를 02 48로 정함, GAP은 참조 구현의 동작이라고 고쳐 씀, Lab 8-3을 mdds 컨테이너로 옮기고 참고 캡처 `captures/mdds-mdds/`를 만듦 -> [결정](#결정)
 - 2026-11-28: 완료한 chapter7 위로 rebase. chapter7의 `UnalignedPayload`에 맞춰 테스트 페이로드를 4의 배수로, `read_mdds_capture`를 `read_capture`와 같은 찾기로 바꾸고 코드 스냅샷을 만듦 -> [본문 4.2.3](../../book/08-best-effort-udp/README.md#423-절차)
+- 2026-11-28: chapter-review 점검 (규격 인용과 Lab 8-1 출력을 원문과 다시 대조, reliable 캡처의 HEARTBEAT 1개 추가, 말투와 이전 / 다음 링크). 완료 -> [완료 기준](#완료-기준)

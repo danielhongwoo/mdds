@@ -1,6 +1,6 @@
 # 8. Best-effort 전송과 UDP
 
-[목차](../README.md) | 이전: 7 RTPS 메시지 | 다음: 9 참가자 디스커버리 (SPDP)
+[목차](../README.md) | 이전: [7 RTPS 메시지](../07-rtps-messages/README.md) | 다음: 9 참가자 디스커버리 (SPDP)
 
 chapter7에서 RTPS 메시지를 바이트로 읽고 쓰는 코드를 만들었다. 이 chapter는 그 메시지를 누가, 언제, 어디로 보내고, 받은 쪽은 무엇을 하는지를 다룬다. 가장 단순한 조합인 best-effort (받았는지 확인하지 않는 전송)의 writer와 reader를 만들고, 그 아래의 UDP (포트 번호를 정하는 공식, participantId, 멀티캐스트 가입)를 붙여, mdds 프로세스끼리 실제로 샘플을 주고받는다.
 
@@ -22,7 +22,7 @@ chapter7의 `my-code/`에 이어서 쓴다. chapter7을 건너뛰었으면 프�
 ```bash
 cp -R book/07-rtps-messages/code my-code
 ```
-이 chapter는 `my-code/crates/mdds-rtps/src/`에 파일 넷을, `my-code/crates/mdds/`에 드라이버와 예제를 더한다. 명령은 `my-code/`에서 실행하고, 시작 상태는 `cargo test --workspace`가 chapter7의 테스트로 통과하는 것이다. 이 chapter의 완성 코드는 `book/08-best-effort-udp/code/`에 있고, 자기 코드와 견주어 읽을 때는 프로젝트 디렉터리에서 diff한다.
+이 chapter는 `my-code/crates/mdds-rtps/src/`에 파일 넷을, `my-code/crates/mdds/`에 드라이버와 예제를, `my-code/crates/mdds-rtps/tests/`에 캡처 기반 테스트 하나를 더한다. 명령은 `my-code/`에서 실행하고, 시작 상태는 `cargo test --workspace`가 chapter7의 테스트로 통과하는 것이다. 이 chapter의 완성 코드는 `book/08-best-effort-udp/code/`에 있고, 자기 코드와 견주어 읽을 때는 프로젝트 디렉터리에서 diff한다.
 ```bash
 diff -r my-code/crates book/08-best-effort-udp/code/crates
 ```
@@ -67,7 +67,7 @@ chapter3의 Lab 3-3에서 본 best-effort 캡처와, 발행자와 구독자를 �
   31	172.28.0.10	52099	0x00000207	3
   34	172.28.0.10	52099	0x00000207	4
   ```
-- 4: reliable에서는 같은 writer에 `0x09,0x15,0x07` (DATA 뒤 HEARTBEAT) 89개와 `0x0e,0x06,0x80` (Fast DDS의 ACKNACK) 94개가 보인다. best-effort에서 빠진 것이 바로 이 둘이다.
+- 4: reliable에서는 같은 writer에 `0x09,0x15,0x07` (DATA 뒤 HEARTBEAT) 89개와 `0x0e,0x06,0x80` (Fast DDS의 ACKNACK) 94개가 보인다. 그 밖에 INFO_DST를 붙인 HEARTBEAT (`0x0e,0x07`) 1개도 있다. best-effort에서 빠진 것이 바로 HEARTBEAT와 ACKNACK다.
 
 #### 2.1.5 확인 질문
 
@@ -83,7 +83,7 @@ chapter3의 Lab 3-3에서 본 best-effort 캡처와, 발행자와 구독자를 �
 
 ### 3.1 상호운용을 위한 행동 요구사항
 
-RTPS 2.5 Sec. 8.4.2는 다른 벤더의 구현끼리 통신하려면 반드시 지켜야 하는 것을 모았다. 같은 벤더끼리는 따르지 않아도 된다고 밝혀 둔 점이 특이하다. best-effort에 걸리는 것만 추리면 다음과 같다.
+RTPS 2.5 Sec. 8.4.2는 다른 벤더의 구현끼리 통신하려면 반드시 지켜야 하는 것을 모았다. 규격은 이 요구사항이 다른 벤더의 구현 사이에만 적용되고, 같은 벤더끼리는 따르지 않아도 된다고 밝힌다. best-effort에 걸리는 것만 추리면 다음과 같다.
 
 | 대상 | 요구 | 규격 |
 |---|---|---|
@@ -126,7 +126,7 @@ mdds는 둘을 섞는다. 규격은 실제 구현이 두 참조 구현을 섞어
 - StatelessReader처럼 writer 목록 없이 어느 writer의 DATA든 받는다. 이 chapter에는 디스커버리가 없기 때문이다.
 - StatefulReader의 T2처럼 writer마다 받은 가장 큰 번호를 기억하고 그 이하의 번호는 버린다. 기록은 그 writer의 첫 DATA를 받을 때 만든다.
 
-받기 전에 그 DATA가 이 reader에게 온 것인지도 가린다. 메시지 수신 상태 (chapter7의 Receiver)의 목적지 참가자가 자기 참가자여야 하고 (INFO_DST가 바꾼다), DATA의 readerId가 ENTITYID_UNKNOWN이거나 자기 entityId여야 한다. Lab 8-1의 Fast DDS DATA는 INFO_DST와 readerId로 Cyclone의 reader 하나를 가리켰다.
+받기 전에는 그 DATA가 이 reader에게 온 것인지 먼저 가린다. 메시지 수신 상태 (chapter7의 Receiver)의 목적지 참가자가 자기 참가자여야 하고 (INFO_DST가 바꾼다), DATA의 readerId가 ENTITYID_UNKNOWN이거나 자기 entityId여야 한다. Lab 8-1의 Fast DDS DATA는 INFO_DST와 readerId로 Cyclone의 reader 하나를 가리켰다.
 
 ### 3.5 UDP 위의 RTPS
 
@@ -423,7 +423,7 @@ docker compose up -d --force-recreate mdds1 mdds2 mdds3
        Ok(socket.into())
    }
    ```
-   보내기는 유니캐스트 소켓 하나로 한다. 이 소켓에 IP_MULTICAST_IF를 `interface`로, multicast loopback ([용어 정리](../glossary.md#네트워크))을 켜 둔다. 같은 호스트의 다른 참가자도 멀티캐스트를 받게 하기 위해서다. 받기는 소켓마다 스레드 하나가 `recv_from`으로 받아 채널에 넣고, `recv_timeout`이 채널에서 꺼낸다. 스레드는 소켓의 읽기 timeout (100ms)마다 멈출 때인지 확인한다.
+   보내기는 유니캐스트 소켓 하나로 한다. 이 소켓에 IP_MULTICAST_IF를 `interface`로, multicast loopback ([용어 정리](../glossary.md#네트워크))을 활성화한다. 같은 호스트의 다른 참가자도 멀티캐스트를 받게 하기 위해서다. 받기는 소켓마다 스레드 하나가 `recv_from`으로 받아 채널에 넣고, `recv_timeout`이 채널에서 꺼낸다. 스레드는 소켓의 읽기 timeout (100ms)마다 멈출 때인지 확인한다.
 
    | 테스트 | 확인하는 것 |
    |---|---|
