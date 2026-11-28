@@ -312,7 +312,7 @@ mod tests {
             writer_id: WRITER_ID,
             writer_sn: SequenceNumber(1),
             inline_qos: None,
-            payload: Some(SerializedPayload::Key(b"k")),
+            payload: Some(SerializedPayload::Key(b"kkkk")),
         });
         assert_eq!(
             reader

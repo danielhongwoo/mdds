@@ -335,7 +335,7 @@ flowchart LR
        DataOutcome::Accepted { lost }
    }
    ```
-   `receive`는 메시지 하나를 chapter7의 `Message::parse`로 읽으며 `Receiver`에 INFO_* 서브메시지를 반영하고, DATA마다 `on_data`를 부른다. HEARTBEAT와 GAP은 무시한다. 받은 `data_value`는 서브메시지 끝까지의 바이트라서 페이로드 길이가 4의 배수가 아니면 보낼 때 붙은 0이 뒤에 남는다 (서브메시지는 4바이트 경계에서 시작한다. Sec. 9.4.1). 데이터가 어디서 끝나는지는 캡슐화 헤더의 options가 알린다 (chapter6). 그래서 테스트의 페이로드는 4의 배수 길이로 둔다.
+   `receive`는 메시지 하나를 chapter7의 `Message::parse`로 읽으며 `Receiver`에 INFO_* 서브메시지를 반영하고, DATA마다 `on_data`를 부른다. HEARTBEAT와 GAP은 무시한다. DATA의 페이로드는 길이가 4의 배수여야 쓸 수 있다. 서브메시지는 4바이트 경계에서 시작하므로 (Sec. 9.4.1) chapter7의 `encode`는 그렇지 않은 페이로드를 `UnalignedPayload`로 거절한다 (chapter7 4.3절). 실제 샘플은 chapter6의 `to_payload`가 끝을 채워 늘 맞으므로, 테스트에서 손으로 만드는 페이로드도 4의 배수 길이로 둔다.
 
    | 테스트 | 확인하는 것 |
    |---|---|
@@ -364,7 +364,7 @@ flowchart LR
 #### 4.2.6 실패하면
 
 - `produce_messages`에서 `rl`을 잡은 채 `self.writer_cache`를 읽으면 빌림 검사기가 막을 것 같지만, 서로 다른 필드라서 된다. `self.next_unsent_change(...)`처럼 `self` 전체를 빌리는 메서드로 만들면 막힌다. 로케이터의 메서드가 HistoryCache를 인자로 받게 한다.
-- reader 테스트에서 받은 `data_value`가 보낸 것보다 길면 페이로드 길이가 4의 배수가 아닌 것이다 (4.2.3의 4단계).
+- `produce_messages`나 테스트의 메시지 만들기가 `UnalignedPayload`로 실패하면 테스트의 페이로드 길이가 4의 배수가 아닌 것이다 (4.2.3의 4단계).
 - `lost` 계산에서 `seq.0 - highest.0 - 1`은 `seq > highest`일 때만 계산한다. 순서를 바꾸면 음수가 `u64`로 바뀌어 아주 큰 수가 된다.
 
 ### 4.3 Lab 8-3: UDP 드라이버와 두 프로세스

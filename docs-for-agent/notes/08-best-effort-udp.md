@@ -83,10 +83,11 @@
 - 피어 로케이터를 하드코딩한 mdds 프로세스 두 개가 DATA를 주고받는다 (Lab 8-3, 2026-11-17 mdds 컨테이너에서 확인).
 - `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`가 통과한다.
 - 캡처의 best-effort 사용자 DATA를 reader에 넣으면 모두 받고, 중복과 재정렬은 버린다 (`tests/best_effort.rs`). mdds끼리의 참고 캡처 (`captures/mdds-mdds/`)가 chapter7의 디코더로 읽히고 같은 바이트로 다시 써진다.
-- 코드 스냅샷 `book/08-best-effort-udp/code/`는 chapter7과 합칠 때 만든다 (아직 없다).
+- 코드 스냅샷 `book/08-best-effort-udp/code/`에서 위의 검사가 통과한다.
 
 ## 진행 기록
 - 2026-11-17: 범위와 결정 (core / 드라이버 경계, 섞은 reader, GAP, participantId 찾기, socket2, vendorId) -> [결정](#결정)
 - 2026-11-17: 두 벤더와 Linux의 소스 확인 (best-effort writer / reader, 포트, 소켓 옵션, IGMP leave) -> [확인한 것](#확인한-것-원문-2026-11-17)
 - 2026-11-17: `mdds-rtps` (history, port, stateless_writer, best_effort_reader), `mdds` (udp, participant, 예제) 구현, Lab 8-3을 Mac에서 실행 -> [본문](../../book/08-best-effort-udp/README.md)
 - 2026-11-17: vendorId를 02 48로 정함, GAP은 참조 구현의 동작이라고 고쳐 씀, Lab 8-3을 mdds 컨테이너로 옮기고 참고 캡처 `captures/mdds-mdds/`를 만듦 -> [결정](#결정)
+- 2026-11-28: 완료한 chapter7 위로 rebase. chapter7의 `UnalignedPayload`에 맞춰 테스트 페이로드를 4의 배수로, `read_mdds_capture`를 `read_capture`와 같은 찾기로 바꾸고 코드 스냅샷을 만듦 -> [본문 4.2.3](../../book/08-best-effort-udp/README.md#423-절차)

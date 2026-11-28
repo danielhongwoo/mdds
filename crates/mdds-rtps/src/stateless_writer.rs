@@ -267,15 +267,15 @@ mod tests {
     #[test]
     fn sequence_numbers_start_at_one_and_increase() {
         let mut w = StatelessWriter::new(GUID);
-        assert_eq!(write(&mut w, b"a"), SequenceNumber(1));
-        assert_eq!(write(&mut w, b"b"), SequenceNumber(2));
+        assert_eq!(write(&mut w, b"aaaa"), SequenceNumber(1));
+        assert_eq!(write(&mut w, b"bbbb"), SequenceNumber(2));
         assert_eq!(w.writer_cache().seq_num_max(), Some(SequenceNumber(2)));
     }
 
     #[test]
     fn without_reader_locators_nothing_is_sent() {
         let mut w = StatelessWriter::new(GUID);
-        write(&mut w, b"a");
+        write(&mut w, b"aaaa");
         assert!(!w.has_unsent_changes());
         assert_eq!(w.produce_messages(), Ok(vec![]));
     }
@@ -287,8 +287,8 @@ mod tests {
         w.reader_locator_add(locator(7413));
         w.reader_locator_add(locator(7411));
         assert_eq!(w.reader_locators().len(), 2);
-        write(&mut w, b"one");
-        write(&mut w, b"two");
+        write(&mut w, b"0001");
+        write(&mut w, b"0002");
         assert!(w.has_unsent_changes());
 
         let out = w.produce_messages().unwrap();
@@ -331,7 +331,7 @@ mod tests {
     #[test]
     fn removed_changes_are_announced_with_a_gap_before_the_next_data() {
         let mut w = StatelessWriter::new(GUID);
-        for payload in [b"1", b"2", b"3", b"4"] {
+        for payload in [b"0001", b"0002", b"0003", b"0004"] {
             write(&mut w, payload);
         }
         // KEEP_LAST 1처럼 DataWriter가 앞의 셋을 지웠다.
@@ -374,7 +374,7 @@ mod tests {
         w.reader_locator_add(locator(7411));
         w.reader_locator_add(locator(7413));
         w.reader_locator_remove(&locator(7411));
-        write(&mut w, b"x");
+        write(&mut w, b"xxxx");
         let out = w.produce_messages().unwrap();
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].locator, locator(7413));
