@@ -11,10 +11,11 @@
 use core::time::Duration;
 use std::collections::BTreeMap;
 
-use super::chapter8_stand_in::CacheChange;
 use super::{ENDIANNESS, Ignored, Transmit, count_is_newer, earliest, guid_key};
+use crate::history::{CacheChange, ChangeKind};
 use crate::receiver::Receiver;
-use crate::submessage::{AckNack, Count, Data, Gap, Heartbeat, Submessage};
+use crate::submessage::{AckNack, Data, Gap, Heartbeat, Submessage};
+use crate::types::Count;
 use crate::types::{EntityId, Guid, Locator, SequenceNumber, SequenceNumberSet};
 
 /// reader의 시간 매개변수 (RTPS 2.5 Sec. 8.4.10.1 Table 8.67).
@@ -274,11 +275,7 @@ impl StatefulReader {
         let bytes = data.payload.map(|p| p.bytes().to_vec()).unwrap_or_default();
         proxy.received.insert(
             seq,
-            CacheChange {
-                writer_guid,
-                sequence_number: seq,
-                data: bytes,
-            },
+            CacheChange::new(ChangeKind::Alive, writer_guid, seq, bytes),
         );
         let mut out = Vec::new();
         proxy.deliver(&mut out);

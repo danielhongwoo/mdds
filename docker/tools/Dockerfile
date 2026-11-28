@@ -4,6 +4,7 @@
 #   mcast-check  멀티캐스트 전달 확인 (chapter2). 설계: docs/environment/docker-network.md "검증 명령"
 #   shapes       mdds 예제 (crates/mdds/examples/shapes.rs, chapter8). mdds 컨테이너 mdds1-3 이 쓴다
 #   spdp         mdds 예제 (crates/mdds/examples/spdp.rs, chapter9). 발견한 참가자를 출력한다
+#   reliable     mdds 예제 (crates/mdds/examples/reliable.rs, chapter10). reliable 로 번호를 주고받는다
 #
 # 빌드 컨텍스트는 저장소 루트다 (.dockerignore 가 워크스페이스만 남긴다).
 # 빌드: docker compose build tools   (docker/ 에서)
@@ -34,9 +35,11 @@ RUN test "$(rustc --version | cut -d' ' -f2)" = "$(sed -n 's/^channel = "\(.*\)"
  && mkdir /out \
  && cargo build --release --locked -p mdds --example shapes \
  && cp target/release/examples/shapes /out/ \
- && if [ -f crates/mdds/examples/spdp.rs ]; then \
-      cargo build --release --locked -p mdds --example spdp && cp target/release/examples/spdp /out/; \
-    fi \
+ && for example in spdp reliable; do \
+      if [ -f crates/mdds/examples/$example.rs ]; then \
+        cargo build --release --locked -p mdds --example $example && cp target/release/examples/$example /out/; \
+      fi; \
+    done \
  && if [ -d tools/mcast-check ]; then \
       cargo build --release --locked -p mcast-check && cp target/release/mcast-check /out/; \
     fi
@@ -47,11 +50,12 @@ RUN test "$(rustc --version | cut -d' ' -f2)" = "$(sed -n 's/^channel = "\(.*\)"
 FROM ${BASE_IMAGE} AS runtime
 # mdds 컨테이너에서 캡처하고 (tcpdump) 그룹 가입을 확인하고 (ip maddr) 프로세스를 찾는다 (pgrep, pkill).
 # 벤더 이미지 (docker/cyclone, docker/fastdds) 의 진단 도구와 같은 패키지다.
+# tc (iproute2) 로 패킷 손실을 넣는다 (chapter10). netem 은 커널 모듈이라 패키지가 필요 없다.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends tcpdump iproute2 procps \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=build /out/ /usr/local/bin/
 WORKDIR /captures
 LABEL org.opencontainers.image.title="mdds tools" \
-      org.opencontainers.image.description="mdds tools and examples (mcast-check, shapes, spdp)"
+      org.opencontainers.image.description="mdds tools and examples (mcast-check, shapes, spdp, reliable)"
 CMD ["mcast-check", "--help"]

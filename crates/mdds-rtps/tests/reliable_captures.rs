@@ -11,10 +11,12 @@ use core::time::Duration;
 
 use common::{Datagram, ShapeType, read_capture};
 use mdds_rtps::reliable::{
-    HistoryCache, Ignored, ReaderConfig, ReaderDurability, ReaderProxyConfig, StatefulReader,
-    StatefulWriter, WriterConfig, WriterHistory, WriterProxyConfig,
+    Ignored, ReaderConfig, ReaderDurability, ReaderProxyConfig, StatefulReader, StatefulWriter,
+    WriterConfig, WriterProxyConfig,
 };
-use mdds_rtps::{EntityId, Guid, GuidPrefix, Message, Receiver, SequenceNumber, Submessage};
+use mdds_rtps::{
+    EntityId, Guid, GuidPrefix, HistoryCache, Message, Receiver, SequenceNumber, Submessage,
+};
 
 /// 캡처의 사용자 writer / reader. 엔티티 ID는 captures/cyclone-fastdds/README.md.
 struct Scenario {
@@ -126,9 +128,11 @@ fn replay_reader(s: &Scenario) -> ReaderReplay {
                 _ => continue,
             };
             let delivered = delivered.unwrap_or_else(|e| panic!("프레임 {frame}: {e:?}"));
-            replay
-                .delivered
-                .extend(delivered.into_iter().map(|c| (c.sequence_number, c.data)));
+            replay.delivered.extend(
+                delivered
+                    .into_iter()
+                    .map(|c| (c.sequence_number, c.data_value)),
+            );
         }
         for transmit in reader.poll(now) {
             for sub in transmit.submessages {
@@ -318,6 +322,6 @@ fn reclaim(writer: &StatefulWriter, cache: &mut HistoryCache) {
         if !writer.is_acked_by_all(seq) {
             break;
         }
-        cache.remove_change(seq);
+        cache.remove_change(writer.guid(), seq);
     }
 }

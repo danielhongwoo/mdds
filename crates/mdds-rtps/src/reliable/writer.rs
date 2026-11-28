@@ -8,10 +8,12 @@
 use core::time::Duration;
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::chapter8_stand_in::{CacheChange, WriterHistory};
+use super::WriterHistory;
 use super::{ENDIANNESS, Ignored, Transmit, count_is_newer, earliest, guid_key};
+use crate::history::{CacheChange, ChangeKind};
 use crate::receiver::Receiver;
-use crate::submessage::{AckNack, Count, Data, Gap, Heartbeat, SerializedPayload, Submessage};
+use crate::submessage::{AckNack, Data, Gap, Heartbeat, SerializedPayload, Submessage};
+use crate::types::Count;
 use crate::types::{Guid, Locator, SequenceNumber, SequenceNumberSet};
 
 /// writer의 시간 매개변수 (RTPS 2.5 Sec. 8.4.7.1 Table 8.53). Sec. 8.4.2.1은 이 값을 사용자가
@@ -154,11 +156,12 @@ impl StatefulWriter {
     /// 호출한 쪽이 HistoryCache에 넣은 뒤 `poll`하면 매칭된 reader에게 나간다 (T14, T4).
     pub fn new_change(&mut self, data: Vec<u8>) -> CacheChange {
         self.last_change_sn = SequenceNumber(self.last_change_sn.0 + 1);
-        CacheChange {
-            writer_guid: self.config.guid,
-            sequence_number: self.last_change_sn,
+        CacheChange::new(
+            ChangeKind::Alive,
+            self.config.guid,
+            self.last_change_sn,
             data,
-        }
+        )
     }
 
     /// 매칭된 reader를 더한다 (RTPS 2.5 Sec. 8.4.9.2 T1, Sec. 8.4.7.4 matched_reader_add).
@@ -457,7 +460,7 @@ fn data<'c>(
         writer_id,
         writer_sn: change.sequence_number,
         inline_qos: None,
-        payload: Some(SerializedPayload::Data(&change.data)),
+        payload: Some(SerializedPayload::Data(&change.data_value)),
     })
 }
 
@@ -515,7 +518,7 @@ impl GapRun {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::reliable::HistoryCache;
+    use crate::history::HistoryCache;
     use crate::reliable::test_util::{READER, READER_PREFIX, WRITER, WRITER_PREFIX, ms, receiver};
 
     fn writer() -> StatefulWriter {
@@ -672,8 +675,8 @@ mod tests {
             write(&mut w, &mut cache);
         }
         w.poll(ms(0), &cache);
-        cache.remove_change(SequenceNumber(2));
-        cache.remove_change(SequenceNumber(3));
+        cache.remove_change(w.guid(), SequenceNumber(2));
+        cache.remove_change(w.guid(), SequenceNumber(3));
         assert_eq!(ack(&mut w, ms(0), &acknack(2, &[2, 3, 4], 1, true)), Ok(()));
         let out = w.poll(WriterConfig::DEFAULT_NACK_RESPONSE_DELAY, &cache);
         assert_eq!(summary(&out), ["GAP 2-3", "DATA 4", "HB 1-5"]);
@@ -689,8 +692,8 @@ mod tests {
             write(&mut w, &mut cache);
         }
         // KEEP_LAST 1이라면 1, 2는 보내기 전에 지워진다.
-        cache.remove_change(SequenceNumber(1));
-        cache.remove_change(SequenceNumber(2));
+        cache.remove_change(w.guid(), SequenceNumber(1));
+        cache.remove_change(w.guid(), SequenceNumber(2));
         assert_eq!(
             summary(&w.poll(ms(1), &cache)),
             ["GAP 1-2", "DATA 3", "HB 3-3"]

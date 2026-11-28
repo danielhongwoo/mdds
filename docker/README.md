@@ -10,12 +10,13 @@ docker/
   compose.yaml          네트워크 dds-net, 벤더 서비스 둘, 도구 이미지, mdds 컨테이너 셋 (profile mdds)
   cyclone/Dockerfile    -> 이미지 mdds/cyclone-shape:11.0.1-f2aaccb4   (/usr/local/bin/cyclone_shape)
   fastdds/Dockerfile    -> 이미지 mdds/fastdds-shape:3.6.1             (/usr/local/bin/fastdds_shape)
-  tools/Dockerfile      -> 이미지 mdds/tools   (/usr/local/bin/mcast-check, shapes, spdp, 저장소 루트를 컨텍스트로 빌드)
+  tools/Dockerfile      -> 이미지 mdds/tools   (/usr/local/bin/mcast-check, shapes, spdp, reliable, 저장소 루트를 컨텍스트로 빌드)
   mcast-check.sh        벤더 컨테이너의 네트워크 네임스페이스에서 mcast-check 실행
   capture-shape-scenario.ts  shape_main 시나리오 하나 실행: 캡처, 구독, 발행, 정리 (Deno 2)
   capture-mcast-check.ts     mcast-check 로 멀티캐스트 참고 캡처 (join, nojoin) 만들기 (Deno 2)
   capture-mdds-scenario.ts   mdds 컨테이너끼리 shapes 를 실행해 참고 캡처 (unicast, multicast) 만들기 (Deno 2)
   capture-spdp-scenario.ts   mdds 의 spdp 와 두 벤더를 실행해 참고 캡처 (spdp-leave, spdp-lease) 만들기 (Deno 2)
+  capture-reliable-scenario.ts  mdds 컨테이너끼리 reliable 을 실행해 참고 캡처 (reliable, reliable-loss) 만들기 (Deno 2)
   deno.json             Deno fmt / lint 설정 (규약: docs-for-agent/conventions/typescript.md)
 ```
 - 벤더마다 이미지와 컨테이너가 따로 있다. `cyclone` 컨테이너에는 `cyclone_shape`만, `fastdds` 컨테이너에는 `fastdds_shape`만 있다.
@@ -89,6 +90,14 @@ docker compose stop mdds1 mdds2 mdds3
 ```
 - `--interface`에는 그 컨테이너의 주소를 준다. 로케이터에 싣는 주소이고, 멀티캐스트를 보내고 가입하는 인터페이스다 (기본값 127.0.0.1은 컨테이너 밖으로 나가지 않는다).
 - 캡처별 관찰은 [captures/mdds-mdds/README.md](../captures/mdds-mdds/README.md)에 있다.
+- chapter10부터는 예제 `reliable`도 같은 컨테이너에서 실행한다. 손실은 `tc netem`으로 넣는다 (mdds 서비스에 NET_ADMIN 권한이 있다).
+  ```
+  docker compose exec mdds1 reliable sub --interface 172.28.0.20 --seconds 15
+  docker compose exec mdds2 tc qdisc add dev eth0 root netem loss 20%
+  docker compose exec mdds2 reliable pub --interface 172.28.0.21 --count 100 --period-ms 20
+  docker compose exec mdds2 tc qdisc del dev eth0 root
+  ./capture-reliable-scenario.ts reliable-loss   # 참고 캡처 (reliable, reliable-loss)
+  ```
 
 ### 5. mdds와 벤더 (chapter9부터)
 mdds의 예제 `spdp` (`crates/mdds/examples/spdp.rs`)를 `mdds1`에서, 두 벤더의 shape_main을 `cyclone`, `fastdds`에서 같은 도메인으로 실행한다. 서로 SPDP로 발견하고, 떠나거나 강제 종료된 참가자를 지우는지 본다.

@@ -69,6 +69,7 @@ services:
   # profile 이 있어서 docker compose up -d 로는 뜨지 않는다. 이름을 적어 띄운다:
   #   docker compose up -d mdds1 mdds2 mdds3
   # 주소는 172.28.0.20 부터 (docs/environment/docker-network.md "주소 배정").
+  # NET_ADMIN: chapter10 lab 에서 tc netem 으로 패킷 손실을 넣는다.
   mdds1:
     profiles: [mdds]
     image: mdds/tools
@@ -78,7 +79,7 @@ services:
     networks:
       dds-net:
         ipv4_address: 172.28.0.20
-    cap_add: [NET_RAW]
+    cap_add: [NET_RAW, NET_ADMIN]
     volumes:
       - ../captures:/captures
 
@@ -91,7 +92,7 @@ services:
     networks:
       dds-net:
         ipv4_address: 172.28.0.21
-    cap_add: [NET_RAW]
+    cap_add: [NET_RAW, NET_ADMIN]
     volumes:
       - ../captures:/captures
 
@@ -104,6 +105,6 @@ services:
     networks:
       dds-net:
         ipv4_address: 172.28.0.22
-    cap_add: [NET_RAW]
+    cap_add: [NET_RAW, NET_ADMIN]
     volumes:
       - ../captures:/captures

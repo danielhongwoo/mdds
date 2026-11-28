@@ -4,12 +4,14 @@
 //! 코어에 넘기는 드라이버다. 소켓과 스레드는 이 crate에만 있다.
 //!
 //! - [`udp`]: participantId 찾기, 유니캐스트 / 멀티캐스트 소켓, 받기 스레드 (chapter8).
-//! - [`participant`]: 드라이버와 writer / reader를 잇는 최소 API (chapter8), SPDP (chapter9).
+//! - [`participant`]: 드라이버와 writer / reader를 잇는 최소 API (chapter8), SPDP (chapter9),
+//!   reliable writer / reader (chapter10).
 
 pub mod participant;
 pub mod udp;
 
 pub use participant::{
-    DiscoveryConfig, Participant, ReaderHandle, ReaderStats, Sample, WriterHandle,
+    DiscoveryConfig, Participant, ReaderHandle, ReaderStats, ReliableReaderHandle,
+    ReliableWriterHandle, Sample, WriterHandle,
 };
 pub use udp::{Datagram, UdpConfig, UdpTransport};

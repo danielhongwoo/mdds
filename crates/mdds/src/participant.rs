@@ -1,7 +1,8 @@
 //! 참가자 하나: UDP 드라이버와 mdds-rtps의 writer / reader, SPDP를 잇는다.
 //!
-//! chapter8의 최소 API에 chapter9의 참가자 디스커버리 (SPDP)를 더했다. 엔드포인트 디스커버리
-//! (SEDP)가 없으므로 writer가 보낼 곳 (로케이터)은 아직 응용이 직접 넣는다. 엔티티는 번호
+//! chapter8의 최소 API에 chapter9의 참가자 디스커버리 (SPDP)와 chapter10의 reliable writer /
+//! reader를 더했다. 엔드포인트 디스커버리 (SEDP)가 없으므로 best-effort writer가 보낼 곳
+//! (로케이터)과 reliable 엔드포인트의 매칭 상대는 아직 응용이 직접 넣는다. 엔티티는 번호
 //! (handle)로 가리킨다. DCPS의 DataWriter / DataReader API는 chapter11과 chapter14에서 만든다.
 //!
 //! 스레드를 따로 두지 않는다. 받은 데이터그램 처리, SPDP 공지와 lease 만료는 응용이
@@ -17,9 +18,14 @@ use mdds_rtps::discovery::{
     BuiltinEndpointSet, DiscoveredParticipant, ParticipantData, Spdp, SpdpConfig, SpdpEvent,
     Transmit, spdp_default_multicast_locator,
 };
+use mdds_rtps::reliable::{
+    self, Ignored, ReaderConfig, ReaderProxyConfig, StatefulReader, StatefulWriter, WriterConfig,
+    WriterProxyConfig,
+};
 use mdds_rtps::{
-    BestEffortReader, ChangeKind, DataOutcome, EntityId, Guid, GuidPrefix, Locator, MDDS_VENDOR_ID,
-    Message, OutgoingMessage, Receiver, SequenceNumber, StatelessWriter, Submessage, qos,
+    BestEffortReader, CacheChange, ChangeKind, DataOutcome, EntityId, Guid, GuidPrefix, Header,
+    HistoryCache, Locator, MDDS_VENDOR_ID, Message, OutgoingMessage, ProtocolVersion, Receiver,
+    SequenceNumber, StatelessWriter, Submessage, qos,
 };
 
 use crate::udp::{UdpConfig, UdpTransport};
@@ -31,6 +37,14 @@ pub struct WriterHandle(usize);
 /// reader를 가리키는 번호.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ReaderHandle(usize);
+
+/// reliable writer를 가리키는 번호 (chapter10).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ReliableWriterHandle(usize);
+
+/// reliable reader를 가리키는 번호 (chapter10).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ReliableReaderHandle(usize);
 
 /// 응용에 건네는 샘플 하나.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -92,6 +106,10 @@ pub struct Participant {
     /// `Spdp`에 넘기는 시각의 기준. `now`는 이때부터 흐른 시간이다.
     started: Instant,
     events: VecDeque<SpdpEvent>,
+    /// reliable writer와 그 HistoryCache (chapter10). writer는 HistoryCache를 갖지 않는다.
+    reliable_writers: Vec<(StatefulWriter, HistoryCache)>,
+    /// reliable reader와, 순서대로 전달되어 응용이 아직 가져가지 않은 change.
+    reliable_readers: Vec<(StatefulReader, VecDeque<CacheChange>)>,
 }
 
 impl Participant {
@@ -121,6 +139,8 @@ impl Participant {
             spdp,
             started,
             events: VecDeque::new(),
+            reliable_writers: Vec::new(),
+            reliable_readers: Vec::new(),
         })
     }
 
@@ -259,6 +279,112 @@ impl Participant {
         self.readers[reader.0].1
     }
 
+    /// reliable writer를 만든다 (chapter10). 사용자 writer (key 있음, entityKind 0x02)이고, 시간
+    /// 매개변수는 [`WriterConfig::new`]의 기본값이다.
+    pub fn create_reliable_writer(&mut self) -> ReliableWriterHandle {
+        let guid = self.next_guid(0x02);
+        self.reliable_writers.push((
+            StatefulWriter::new(WriterConfig::new(guid)),
+            HistoryCache::new(),
+        ));
+        ReliableWriterHandle(self.reliable_writers.len() - 1)
+    }
+
+    /// reliable reader를 만든다 (chapter10). 사용자 reader (key 있음, entityKind 0x07)다.
+    pub fn create_reliable_reader(&mut self) -> ReliableReaderHandle {
+        let guid = self.next_guid(0x07);
+        self.reliable_readers.push((
+            StatefulReader::new(ReaderConfig::new(guid)),
+            VecDeque::new(),
+        ));
+        ReliableReaderHandle(self.reliable_readers.len() - 1)
+    }
+
+    pub fn reliable_writer_guid(&self, writer: ReliableWriterHandle) -> Guid {
+        self.reliable_writers[writer.0].0.guid()
+    }
+
+    pub fn reliable_reader_guid(&self, reader: ReliableReaderHandle) -> Guid {
+        self.reliable_readers[reader.0].0.guid()
+    }
+
+    /// writer에 원격 reader를 매칭한다 (RTPS 2.5 Sec. 8.4.9.2 T1). SEDP (chapter11) 대신 응용이
+    /// 상대의 GUID와 로케이터를 넣는다.
+    pub fn match_remote_reader(&mut self, writer: ReliableWriterHandle, reader: ReaderProxyConfig) {
+        self.reliable_writers[writer.0].0.matched_reader_add(reader);
+    }
+
+    pub fn unmatch_remote_reader(&mut self, writer: ReliableWriterHandle, reader: Guid) -> bool {
+        self.reliable_writers[writer.0]
+            .0
+            .matched_reader_remove(reader)
+    }
+
+    /// reader에 원격 writer를 매칭한다 (RTPS 2.5 Sec. 8.4.12.2 T1).
+    pub fn match_remote_writer(&mut self, reader: ReliableReaderHandle, writer: WriterProxyConfig) {
+        self.reliable_readers[reader.0].0.matched_writer_add(writer);
+    }
+
+    pub fn unmatch_remote_writer(&mut self, reader: ReliableReaderHandle, writer: Guid) -> bool {
+        self.reliable_readers[reader.0]
+            .0
+            .matched_writer_remove(writer)
+    }
+
+    /// 샘플 하나를 reliable writer의 HistoryCache에 넣고 보낸다. 매칭된 reader가 모두 확인한
+    /// change는 HistoryCache에서 지운다 (KEEP_ALL에 해당. HISTORY QoS는 chapter13).
+    pub fn write_reliable<T: CdrSerialize + ?Sized>(
+        &mut self,
+        writer: ReliableWriterHandle,
+        sample: &T,
+    ) -> io::Result<SequenceNumber> {
+        let payload = to_payload(sample, Endianness::Little).map_err(io::Error::other)?;
+        let (w, cache) = &mut self.reliable_writers[writer.0];
+        let change = w.new_change(payload);
+        let seq = change.sequence_number;
+        cache.add_change(change);
+        self.process_pending();
+        Ok(seq)
+    }
+
+    /// 아직 매칭된 reader 모두에게서 확인받지 못한 change의 수.
+    pub fn unacked_changes(&self, writer: ReliableWriterHandle) -> usize {
+        self.reliable_writers[writer.0].1.len()
+    }
+
+    /// reliable reader가 순서대로 받은 샘플을 꺼낸다. 없으면 `timeout`까지 기다린다.
+    pub fn take_reliable<T: CdrDeserialize>(
+        &mut self,
+        reader: ReliableReaderHandle,
+        timeout: Duration,
+    ) -> Vec<Sample<T>> {
+        let deadline = Instant::now() + timeout;
+        loop {
+            self.process_pending();
+            let samples: Vec<Sample<T>> = self.reliable_readers[reader.0]
+                .1
+                .drain(..)
+                .filter_map(|change| {
+                    Some(Sample {
+                        writer: change.writer_guid,
+                        sequence_number: change.sequence_number,
+                        value: from_payload(&change.data_value).ok()?,
+                    })
+                })
+                .collect();
+            if !samples.is_empty() {
+                return samples;
+            }
+            let now = Instant::now();
+            if now >= deadline {
+                return samples;
+            }
+            if let Some(datagram) = self.transport.recv_timeout(self.wait_until(deadline) - now) {
+                self.dispatch(&datagram.bytes);
+            }
+        }
+    }
+
     /// 이미 도착한 데이터그램을 모두 처리하고, 시각이 된 SPDP 일을 하고, 보낼 것을 보낸다.
     fn process_pending(&mut self) {
         while let Some(datagram) = self.transport.try_recv() {
@@ -272,11 +398,52 @@ impl Participant {
         while let Some(transmit) = self.spdp.poll_transmit() {
             self.send_transmit(&transmit);
         }
+        self.service_reliable(now);
     }
 
-    /// `deadline`과 SPDP의 다음 할 일 가운데 이른 시각.
+    /// 시각이 된 reliable writer / reader의 일 (HEARTBEAT, 재전송, ACKNACK)을 하고 보낸다.
+    /// 모든 reader가 확인한 change는 writer의 HistoryCache에서 지운다.
+    fn service_reliable(&mut self, now: Duration) {
+        let header = self.header();
+        for (writer, cache) in &mut self.reliable_writers {
+            if writer.next_deadline().is_some_and(|at| at <= now) {
+                let transmits = writer.poll(now, &*cache);
+                send_reliable(&self.transport, header, &transmits);
+            }
+            while let Some(min) = cache.seq_num_min() {
+                if !writer.is_acked_by_all(min) {
+                    break;
+                }
+                cache.remove_change(writer.guid(), min);
+            }
+        }
+        for (reader, _) in &mut self.reliable_readers {
+            if reader.next_deadline().is_some_and(|at| at <= now) {
+                let transmits = reader.poll(now);
+                send_reliable(&self.transport, header, &transmits);
+            }
+        }
+    }
+
+    /// `deadline`, SPDP의 다음 할 일, reliable 엔드포인트의 다음 할 일 가운데 가장 이른 시각.
     fn wait_until(&self, deadline: Instant) -> Instant {
-        deadline.min(self.started + self.spdp.next_timeout())
+        let mut next = self.spdp.next_timeout();
+        for (writer, _) in &self.reliable_writers {
+            next = writer.next_deadline().map_or(next, |at| next.min(at));
+        }
+        for (reader, _) in &self.reliable_readers {
+            next = reader.next_deadline().map_or(next, |at| next.min(at));
+        }
+        deadline.min(self.started + next)
+    }
+
+    /// 이 참가자가 보내는 메시지의 헤더.
+    fn header(&self) -> Header {
+        Header {
+            version: ProtocolVersion::V2_5,
+            vendor_id: MDDS_VENDOR_ID,
+            guid_prefix: self.guid_prefix,
+        }
     }
 
     fn now(&self) -> Duration {
@@ -299,6 +466,7 @@ impl Participant {
 
     fn dispatch(&mut self, bytes: &[u8]) {
         self.dispatch_discovery(bytes);
+        self.dispatch_reliable(bytes);
         for (reader, stats) in &mut self.readers {
             match reader.receive(bytes) {
                 Ok(outcomes) => {
@@ -347,6 +515,47 @@ impl Participant {
         self.spdp.renew_lease(&header.guid_prefix, now);
     }
 
+    /// 받은 메시지의 ACKNACK을 reliable writer에, DATA, HEARTBEAT, GAP을 reliable reader에
+    /// 넘긴다. 어느 엔드포인트든 `Ignored::Invalid`를 돌려주면 그 메시지의 나머지는 버린다
+    /// (RTPS 2.5 Sec. 8.3.4.1 규칙 6). 다른 `Ignored`는 그 엔드포인트의 것이 아니라는 뜻이다.
+    fn dispatch_reliable(&mut self, bytes: &[u8]) {
+        if self.reliable_writers.is_empty() && self.reliable_readers.is_empty() {
+            return;
+        }
+        let Ok((header, submessages)) = Message::parse(bytes) else {
+            return;
+        };
+        let now = self.now();
+        let mut receiver = Receiver::new(&header, self.guid_prefix);
+        for submessage in submessages {
+            let Ok(submessage) = submessage else {
+                return;
+            };
+            receiver.apply(&submessage);
+            let invalid = match &submessage {
+                Submessage::AckNack(acknack) => self.reliable_writers.iter_mut().any(|(w, _)| {
+                    w.handle_acknack(now, &receiver, acknack) == Err(Ignored::Invalid)
+                }),
+                // 내장 writer (SPDP 등)의 DATA는 사용자 reader의 것이 아니다 (chapter9).
+                Submessage::Data(data) if !data.writer_id.is_builtin() => {
+                    deliver(&mut self.reliable_readers, |r| {
+                        r.handle_data(&receiver, data)
+                    })
+                }
+                Submessage::Heartbeat(heartbeat) => deliver(&mut self.reliable_readers, |r| {
+                    r.handle_heartbeat(now, &receiver, heartbeat)
+                }),
+                Submessage::Gap(gap) => {
+                    deliver(&mut self.reliable_readers, |r| r.handle_gap(&receiver, gap))
+                }
+                _ => false,
+            };
+            if invalid {
+                return;
+            }
+        }
+    }
+
     fn drain<T: CdrDeserialize>(&mut self, reader: ReaderHandle) -> Vec<Sample<T>> {
         let (reader, stats) = &mut self.readers[reader.0];
         let mut samples = Vec::new();
@@ -381,6 +590,42 @@ impl Drop for Participant {
     fn drop(&mut self) {
         if let Ok(transmit) = self.spdp.leave() {
             self.send_transmit(&transmit);
+        }
+    }
+}
+
+/// reliable reader마다 `handle`을 부르고 순서대로 전달된 change를 쌓는다. 어느 reader든
+/// `Ignored::Invalid`면 `true`.
+fn deliver(
+    readers: &mut [(StatefulReader, VecDeque<CacheChange>)],
+    mut handle: impl FnMut(&mut StatefulReader) -> Result<Vec<CacheChange>, Ignored>,
+) -> bool {
+    let mut invalid = false;
+    for (reader, delivered) in readers {
+        match handle(reader) {
+            Ok(changes) => delivered.extend(changes),
+            Err(Ignored::Invalid) => invalid = true,
+            Err(_) => {}
+        }
+    }
+    invalid
+}
+
+/// reliable 상태 머신이 만든 서브메시지를 메시지로 감싸 (INFO_DST를 앞에) 로케이터마다 보낸다.
+/// UDPv4가 아닌 로케이터와 보내기 실패는 건너뛴다. 잃은 것은 HEARTBEAT / ACKNACK이 다시 메운다.
+fn send_reliable(transport: &UdpTransport, header: Header, transmits: &[reliable::Transmit<'_>]) {
+    for transmit in transmits {
+        let Ok(bytes) = transmit.to_message(header).encode() else {
+            continue;
+        };
+        for locator in &transmit.locators {
+            if locator.kind != Locator::KIND_UDPV4 {
+                continue;
+            }
+            let _ = transport.send(&OutgoingMessage {
+                locator: *locator,
+                bytes: bytes.clone(),
+            });
         }
     }
 }
@@ -478,6 +723,56 @@ mod tests {
         );
         // 두 참가자가 주고받은 SPDP DATA는 사용자 reader가 받지 않는다.
         assert_eq!(sub.reader_stats(reader).ignored, 0);
+    }
+
+    #[test]
+    fn reliable_samples_arrive_in_order_over_udp() {
+        let config = UdpConfig {
+            domain_id: 207,
+            multicast_group: None,
+            ..UdpConfig::default()
+        };
+        let mut sub = Participant::new(config.clone()).unwrap();
+        let reader = sub.create_reliable_reader();
+        let mut publisher = Participant::new(config).unwrap();
+        let writer = publisher.create_reliable_writer();
+        // SEDP 대신 서로의 GUID와 사용자 유니캐스트 로케이터를 직접 넣는다.
+        publisher.match_remote_reader(
+            writer,
+            ReaderProxyConfig {
+                remote_reader_guid: sub.reliable_reader_guid(reader),
+                unicast_locator_list: vec![sub.unicast_locator()],
+                multicast_locator_list: vec![],
+                durability: mdds_rtps::reliable::ReaderDurability::Volatile,
+            },
+        );
+        sub.match_remote_writer(
+            reader,
+            WriterProxyConfig {
+                remote_writer_guid: publisher.reliable_writer_guid(writer),
+                unicast_locator_list: vec![publisher.unicast_locator()],
+                multicast_locator_list: vec![],
+            },
+        );
+
+        for value in 1..=20u32 {
+            publisher.write_reliable(writer, &value).unwrap();
+        }
+        let mut values = Vec::new();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while values.len() < 20 && Instant::now() < deadline {
+            let samples: Vec<Sample<u32>> = sub.take_reliable(reader, Duration::from_millis(50));
+            values.extend(samples.iter().map(|s| s.value));
+            publisher.run_for(Duration::from_millis(10));
+        }
+        assert_eq!(values, (1..=20).collect::<Vec<_>>());
+        // reader의 ACKNACK이 오면 writer의 HistoryCache가 빈다.
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while publisher.unacked_changes(writer) > 0 && Instant::now() < deadline {
+            publisher.run_for(Duration::from_millis(50));
+            sub.run_for(Duration::from_millis(50));
+        }
+        assert_eq!(publisher.unacked_changes(writer), 0);
     }
 
     #[test]

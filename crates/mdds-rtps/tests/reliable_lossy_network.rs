@@ -8,11 +8,12 @@ use core::time::Duration;
 use std::collections::BTreeMap;
 
 use mdds_rtps::reliable::{
-    HistoryCache, Ignored, ReaderConfig, ReaderDurability, ReaderProxyConfig, StatefulReader,
-    StatefulWriter, Transmit, WriterConfig, WriterProxyConfig,
+    Ignored, ReaderConfig, ReaderDurability, ReaderProxyConfig, StatefulReader, StatefulWriter,
+    Transmit, WriterConfig, WriterProxyConfig,
 };
 use mdds_rtps::{
-    EntityId, Guid, GuidPrefix, Header, Message, ProtocolVersion, Receiver, Submessage, VendorId,
+    EntityId, Guid, GuidPrefix, Header, HistoryCache, Message, ProtocolVersion, Receiver,
+    Submessage, VendorId,
 };
 
 const WRITER: Guid = Guid {
@@ -149,7 +150,7 @@ fn run(seed: u64, net: Network, samples: i64, wc: WriterConfig, rc: ReaderConfig
                     Submessage::AckNack(a) => writer.handle_acknack(now, &receiver, a),
                     Submessage::Data(d) => reader.handle_data(&receiver, d).map(|changes| {
                         delivered.extend(changes.iter().map(|c| {
-                            assert_eq!(c.data, c.sequence_number.0.to_le_bytes());
+                            assert_eq!(c.data_value, c.sequence_number.0.to_le_bytes());
                             c.sequence_number.0
                         }))
                     }),
@@ -192,7 +193,7 @@ fn run(seed: u64, net: Network, samples: i64, wc: WriterConfig, rc: ReaderConfig
             if !writer.is_acked_by_all(seq) {
                 break;
             }
-            cache.remove_change(seq);
+            cache.remove_change(writer.guid(), seq);
         }
         // 5. 다음 시각: 쓰기, 도착, 두 타이머 가운데 가장 이른 것.
         let mut next = limit;
@@ -218,7 +219,6 @@ fn run(seed: u64, net: Network, samples: i64, wc: WriterConfig, rc: ReaderConfig
 }
 
 fn cache_min(cache: &HistoryCache) -> Option<mdds_rtps::SequenceNumber> {
-    use mdds_rtps::reliable::WriterHistory;
     cache.seq_num_min()
 }
 

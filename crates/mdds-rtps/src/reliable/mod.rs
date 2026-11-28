@@ -9,7 +9,6 @@
 //! 시각은 드라이버가 정한 기준 시점부터 흐른 시간 ([`Duration`])으로 받는다. 기준 시점은
 //! 상관없고 줄어들지만 않으면 된다. 테스트는 이 값을 손으로 넣어 타이머를 즉시 진행시킨다.
 
-mod chapter8_stand_in;
 mod reader;
 #[cfg(test)]
 mod test_util;
@@ -17,14 +16,52 @@ mod writer;
 
 use core::time::Duration;
 
-pub use chapter8_stand_in::{CacheChange, HistoryCache, WriterHistory};
 pub use reader::{ReaderConfig, StatefulReader, WriterProxyConfig};
 pub use writer::{ReaderDurability, ReaderProxyConfig, StatefulWriter, WriterConfig};
 
+use crate::history::{CacheChange, HistoryCache};
 use crate::message::{Header, Message};
-use crate::submessage::{Count, InfoDestination, Submessage};
-use crate::types::{Guid, Locator};
+use crate::submessage::{InfoDestination, Submessage};
+use crate::types::{Count, Guid, Locator, SequenceNumber};
 use mdds_cdr::Endianness;
+
+/// StatefulWriter가 writer의 HistoryCache에 묻는 것 (RTPS 2.5 Sec. 8.4.7.5, 8.4.9.2).
+///
+/// writer는 HistoryCache를 갖지 않고 `poll`할 때 이 trait로 빌려 본다. writer의 HistoryCache에는
+/// 그 writer의 change만 있으므로 번호만으로 찾는다.
+pub trait WriterHistory {
+    /// 번호가 `seq`인 change. 없거나 이미 지웠으면 `None`.
+    fn get_change(&self, seq: SequenceNumber) -> Option<&CacheChange>;
+    /// 가지고 있는 가장 작은 번호 (Sec. 8.2.2.4 get_seq_num_min).
+    fn seq_num_min(&self) -> Option<SequenceNumber>;
+    /// 가지고 있는 가장 큰 번호 (Sec. 8.2.2.5 get_seq_num_max).
+    fn seq_num_max(&self) -> Option<SequenceNumber>;
+    /// `seq`보다 큰 번호 가운데 가장 작은 것. ReaderProxy의 next_unsent_change에 쓴다
+    /// (Sec. 8.4.7.5, 8.4.15.1).
+    fn next_after(&self, seq: SequenceNumber) -> Option<SequenceNumber>;
+}
+
+/// chapter8의 HistoryCache. 찾기는 선형이다 (chapter8 4.2.3).
+impl WriterHistory for HistoryCache {
+    fn get_change(&self, seq: SequenceNumber) -> Option<&CacheChange> {
+        self.changes().find(|c| c.sequence_number == seq)
+    }
+
+    fn seq_num_min(&self) -> Option<SequenceNumber> {
+        HistoryCache::seq_num_min(self)
+    }
+
+    fn seq_num_max(&self) -> Option<SequenceNumber> {
+        HistoryCache::seq_num_max(self)
+    }
+
+    fn next_after(&self, seq: SequenceNumber) -> Option<SequenceNumber> {
+        self.changes()
+            .map(|c| c.sequence_number)
+            .filter(|s| *s > seq)
+            .min()
+    }
+}
 
 /// 상태 머신이 만드는 서브메시지는 모두 이 엔디안으로 쓴다.
 pub(crate) const ENDIANNESS: Endianness = Endianness::Little;
