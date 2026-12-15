@@ -48,7 +48,7 @@ shape_main이 무엇이고 어떤 옵션이 있는지는 chapter1에서 보았�
 | `-d 0` | 도메인 번호 |
 | `-t Square` | 토픽 이름 |
 | `-x 1` | 샘플을 바이트로 직렬화하는 방식 (데이터 표현. 1 = XCDR1, 2 = XCDR2. chapter6, 16). 실행 파일의 기본값에 기대지 않으려고 양쪽에 명시한다 |
-| `-r` / `-b` | RELIABILITY QoS (chapter0 2.3). `-r` reliable은 빠진 샘플을 다시 받고, `-b` best-effort는 받은 것만 받는다. 양쪽을 같게 준다. 이 lab은 `-r` |
+| `-r` / `-b` | RELIABILITY QoS (chapter0 2.4). `-r` reliable은 빠진 샘플을 다시 받고, `-b` best-effort는 받은 것만 받는다. 양쪽을 같게 준다. 이 lab은 `-r` |
 | `-c BLUE` | 발행 전용. 샘플의 색. 구독자에게 주면 색으로 거르는 다른 토픽이 되므로 주지 않는다 |
 | `--write-period 100 --num-iterations 100` | 발행 전용. 100ms마다 100개를 쓰고 약 10초 뒤 스스로 끝난다 |
 

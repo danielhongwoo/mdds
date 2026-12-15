@@ -69,7 +69,7 @@ chapter마다 다루는 소제목과, 뒤 chapter로 미루는 것을 적는다.
 
 ### 0. 들어가며: DDS란 무엇이고 왜 직접 만드는가
 - 1 DDS가 푸는 문제
-- 2 DDS란 무엇인가: message-centric과 data-centric (누가 그 일을 하는가), 토픽과 key (상태와 사건), QoS, DCPS와 RTPS
+- 2 DDS란 무엇인가: message-centric과 data-centric, 예: 늦게 켜진 관제 PC (누가 그 일을 하는가, 주기적 전송이라는 대안), 토픽과 key (상태와 사건), QoS, DCPS와 RTPS
 - 3 디스커버리: 규격의 요구, SPDP와 SEDP, 그 대가
 - 4 다른 선택지와 비교: MCU, 미션크리티컬, 로보틱스, DDS가 맞는 곳과 다른 선택이 나은 곳
 - 5 규격 지도와 이 책의 흐름
