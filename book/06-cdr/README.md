@@ -460,7 +460,7 @@ XCDR1에 있지만 이 chapter가 다루지 않는 것은 `@optional` 멤버 (ch
 
 ### 4.3 설계 메모
 
-- **왜 serde를 쓰지 않는가.** serde로 CDR을 만들 수는 있다. Serializer는 값의 타입을 알므로 정렬도 구현할 수 있다. 쓰지 않는 이유는 셋이다. DDS-XTypes가 멤버에 붙이는 정보 (`@id`, `@key`, `@optional`, `@must_understand`, 확장성)가 serde의 데이터 모델에 없어 별도의 속성 체계가 필요하고, key 멤버만 직렬화하기 (chapter13)는 같은 타입을 두 번째 방식으로 쓰는 일이며, 바이트 하나하나를 직접 쓰는 것이 이 책의 목적이다. 비용은 serde 생태계 (파생 매크로, 다른 형식)를 재사용하지 못하는 것이다. XCDR1 final 타입만 쓰는 응용 (예: ROS 2 메시지)이라면 serde 위의 CDR 구현으로 충분하다.
+- **왜 serde를 쓰지 않는가.** serde로 CDR을 만들 수는 있다. Serializer는 값의 타입을 알므로 정렬도 구현할 수 있다. 쓰지 않는 이유는 셋이다. DDS-XTypes가 멤버에 붙이는 정보 (`@id`, `@key`, `@optional`, `@must_understand`, 확장성)가 serde의 데이터 모델에 없어 별도의 속성 체계가 필요하고, key 멤버만 직렬화하기 (chapter13)는 같은 타입을 두 번째 방식으로 쓰는 일이며, 바이트 하나하나를 직접 쓰는 것이 이 책의 목적이다. 비용은 serde 생태계 (파생 매크로, 다른 형식)를 재사용하지 못하는 것이다. XCDR1 final 타입만 쓰는 응용 (예: ROS2 메시지)이라면 serde 위의 CDR 구현으로 충분하다.
 - **왜 derive 매크로를 아직 만들지 않는가.** ShapeType의 구현은 멤버마다 한 줄이라 손으로 쓰는 편이 규칙을 그대로 보여 준다. 매크로를 만들려면 proc-macro crate와 `syn`, `quote` 의존이 생기고 독자가 Rust 매크로 작성법을 배워야 한다. 멤버가 많은 타입이 여럿 생기면 (chapter16의 타입 정보 타입들) 반복이 부담이 되는데, 그때 의존 없는 `macro_rules!`로 할지 chapter17의 IDL 컴파일러가 코드를 생성하게 할지 정한다.
 - **trait에 넣지 않은 것.** key 멤버만 쓰기, 타입의 최대 직렬화 크기, 타입 이름은 `CdrSerialize`에 없다. chapter11 (타입 이름 매칭)과 chapter13 (key)이 위층의 trait로 더한다. `mdds-cdr`는 인코딩만 맡는다.
 - **왜 값 뒤에 남은 바이트를 오류로 보지 않는가.** 끝 패딩이 있고 (options로 떼지만, 패딩 비트를 채우지 않는 구현이 있을 수 있다), XCDR1의 appendable 타입은 DHEADER가 없어 멤버를 덧붙인 새 버전의 샘플이 올 수 있다. 그런 샘플을 앞부분만 읽을 여지를 남긴다. 실제로 허용되는지는 chapter16의 타입 호환 규칙이 정한다. 대신 `CdrReader::remaining()`을 두어 테스트에서 0을 단언한다.

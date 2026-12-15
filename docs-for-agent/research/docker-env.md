@@ -32,7 +32,7 @@
 - 소스 빌드: foonathan_memory, fastcdr, fastdds 순서. `libasio-dev`, `libtinyxml2-dev` 필요. Linux aarch64 지원 [요약]
 - 그래서 Fast DDS 쪽은 **shape_main을 쓰는 것이 가장 간단하다.**
 
-## 4. ROS 2 이미지
+## 4. ROS2 이미지
 - Docker Hub `ros`: humble, jazzy, kilted, lyrical, rolling. `-ros-core`, `-ros-base`, `-perception` 변형. **arm64 지원** [확인]
 - Cyclone RMW: `ros-jazzy-rmw-cyclonedds-cpp` 설치 후 `RMW_IMPLEMENTATION=rmw_cyclonedds_cpp` [확인]
 - jazzy의 기본 RMW가 Fast DDS라는 점은 이번 조사에서 직접 확인하지 못했다 [추정, 널리 알려진 사실]
@@ -54,6 +54,6 @@
   - 버전: Cyclone 11.0.1, Fast DDS v3.6.1 (Fast-CDR v2.3.5, foonathan_memory_vendor v1.4.1, Fast-DDS-Gen v4.3.0. Fast DDS의 `fastdds.repos` 기준)
 0. 실행 호스트는 별도 x86_64 Linux 머신 + Docker Engine이다 (빌드 부하 때문). Mac은 편집, 커밋, Wireshark 용도다. 같은 Dockerfile이 Mac (arm64)에서도 네이티브로 빌드된다.
 1. 모든 시나리오를 shape_main 이미지 하나 (Cyclone, Fast DDS 실행 파일 두 개)로 만든다. 큰 샘플은 `--additional-payload-size`로 만들므로 `ddsperf`와 arm64 이미지는 필요 없다.
-2. ROS 2 (chapter12): `ros:jazzy-ros-base` + Cyclone RMW
+2. ROS2 (chapter12): `ros:jazzy-ros-base` + Cyclone RMW
 3. 가장 먼저 확인할 것: 컨테이너 간 멀티캐스트, shape_main 실행에 필요한 라이브러리
 4. 상세 계획: [notes/01-environment.md](../notes/01-environment.md) ~ [notes/04-vendor-differences.md](../notes/04-vendor-differences.md)

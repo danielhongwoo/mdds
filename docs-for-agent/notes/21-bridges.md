@@ -10,14 +10,14 @@ DDS 도메인 사이, 네트워크 사이, 또는 DDS와 다른 프로토콜 사
 ## 범위
 하는 것
 - DDS <-> DDS 중계: eProsima DDS Router (오픈 소스), RTI Routing Service (비교)
-- DDS <-> Zenoh 브리지: zenoh-bridge-dds / zenoh-plugin-dds, ROS 2용 zenoh-bridge-ros2dds. Zenoh 쪽을 지나 다른 DDS 섬과 잇는 구성
+- DDS <-> Zenoh 브리지: zenoh-bridge-dds / zenoh-plugin-dds, ROS2용 zenoh-bridge-ros2dds. Zenoh 쪽을 지나 다른 DDS 섬과 잇는 구성
 - 중계가 보존하는 것과 잃는 것: GUID (원래 writer가 가려짐), 소스 타임스탬프, reliable의 종단 간 의미, TRANSIENT_LOCAL, OWNERSHIP
 - mdds를 중계의 한쪽 참가자로 붙이기 (상호운용 확인)
 
 하지 않는 것
 - 중앙 디스커버리 서버 (chapter19), 벤더 TCP / WAN 전송 자체 (chapter20). 중계가 WAN 구간에 그 전송을 쓰는 경우는 링크한다
 - Zenoh 프로토콜 자체의 설명. 비교는 chapter0과 [research/middleware-comparison.md](../research/middleware-comparison.md)
-- rmw_zenoh (DDS를 쓰지 않는 ROS 2 RMW). DDS 와이어가 없으므로 chapter12의 범위 밖에 둔다
+- rmw_zenoh (DDS를 쓰지 않는 ROS2 RMW). DDS 와이어가 없으므로 chapter12의 범위 밖에 둔다
 
 ## 읽을 규격과 문서
 - DDS 1.4: DURABILITY, OWNERSHIP, DESTINATION_ORDER (중계가 의미를 바꾸는 QoS). RTPS 2.5 Sec. 8.4의 reliable이 구간 단위라는 점
@@ -30,7 +30,7 @@ DDS 도메인 사이, 네트워크 사이, 또는 DDS와 다른 프로토콜 사
 |---|---|---|---|---|
 | DDS Router | eProsima (Fast DDS 기반) | DDS 도메인, 네트워크, WAN 구간 | 예 (오픈 소스) | 예 |
 | zenoh-bridge-dds | Eclipse Zenoh (Cyclone DDS 기반) | DDS <-> Zenoh | 예 (오픈 소스) | 예 |
-| zenoh-bridge-ros2dds | Eclipse Zenoh | ROS 2 (DDS) <-> Zenoh | 예 (오픈 소스) | chapter12 이후 선택 |
+| zenoh-bridge-ros2dds | Eclipse Zenoh | ROS2 (DDS) <-> Zenoh | 예 (오픈 소스) | chapter12 이후 선택 |
 | Routing Service | RTI Connext | DDS 도메인, 네트워크, 타입 변환 | 아니오 (상용) | 아니오, 문서로 비교 |
 
 ## 구현 후보 (결정 전)

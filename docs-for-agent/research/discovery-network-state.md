@@ -192,7 +192,7 @@ sequenceDiagram
   - 멀티캐스트와 브로드캐스트는 가장 낮은 기본 속도로 보내고, ACK와 재전송이 없으며, 절전 중인 단말을 위해 AP가 모아 두었다가 DTIM beacon 뒤에 보낸다. [벤더 주장, IEEE 802.11 원문 미확인]
   - 일부 AP는 IGMP snooping으로 단말별 가입을 기억해 멀티캐스트를 단말별 유니캐스트로 바꿔 보낸다 (Aruba Dynamic Multicast Optimization [R9], Linux bridge 포트의 `multicast_to_unicast`). 유니캐스트라 재전송이 되지만, 가입 단말 수만큼 복제된다. [벤더 주장]
   - 현장 보고 (정량 근거 아님)
-    - "Unconfigured DDS considered harmful to Networks" (2022-05-20) [R10]: 설정하지 않은 ROS 2가 유선과 무선 네트워크를 멀티캐스트로 느리게 만든다는 보고와 토론. 작성자 스스로 나중에 "destructive"는 과장이었다고 했고, 멀티캐스트를 내던 기기를 뽑자 복구되었다고 했다. [확인, 조사 결과]
+    - "Unconfigured DDS considered harmful to Networks" (2022-05-20) [R10]: 설정하지 않은 ROS2가 유선과 무선 네트워크를 멀티캐스트로 느리게 만든다는 보고와 토론. 작성자 스스로 나중에 "destructive"는 과장이었다고 했고, 멀티캐스트를 내던 기기를 뽑자 복구되었다고 했다. [확인, 조사 결과]
     - "ROS2 WIFI Multicast Multi Robot and IGMP Snooping" (2022-11-25) [R11]: 드론 여러 대를 Wi-Fi로 붙였을 때 세 번째 드론부터 데이터가 끊겼고, IGMP snooping을 켠 공유기로 바꾸자 대부분 해결되었다는 보고. [확인, 조사 결과]
 
 ### 호스트 커널

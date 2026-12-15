@@ -52,7 +52,7 @@ Rust를 뺀 나머지의 설치와 설정은 chapter1에서 한다.
 | 9 | [참가자 디스커버리 (SPDP)](09-spdp/README.md) | [09-spdp](../docs-for-agent/notes/09-spdp.md) |
 | 10 | [Reliable 프로토콜](10-reliable/README.md) | [10-reliable](../docs-for-agent/notes/10-reliable.md) |
 | 11 | 엔드포인트 디스커버리와 매칭 (SEDP): 첫 상호운용 | [11-sedp-matching](../docs-for-agent/notes/11-sedp-matching.md) |
-| 12 | ROS 2와 통신하기 | [12-ros2-interop](../docs-for-agent/notes/12-ros2-interop.md) |
+| 12 | ROS2와 통신하기 | [12-ros2-interop](../docs-for-agent/notes/12-ros2-interop.md) |
 | 13 | key 인스턴스와 수명주기 | [13-instances](../docs-for-agent/notes/13-instances.md) |
 | 14 | DCPS API와 OMG 상호운용 테스트 | [14-dcps-api](../docs-for-agent/notes/14-dcps-api.md) |
 | 15 | 단편화와 성능 | [15-fragmentation-perf](../docs-for-agent/notes/15-fragmentation-perf.md) |
@@ -174,11 +174,11 @@ chapter마다 다루는 소제목과, 뒤 chapter로 미루는 것을 적는다.
 - ShapesDemo의 Square 토픽으로 두 벤더와 양방향 통신
 - 미루는 것: key 인스턴스 관리 (13), 타입 정보 교환 PID_TYPE_INFORMATION (16), SEDP를 설정으로 대신하는 정적 디스커버리 (19)
 
-### 12. ROS 2와 통신하기
-- ROS 2의 토픽 이름과 타입 이름 규칙
-- ROS 2의 기본 QoS
+### 12. ROS2와 통신하기
+- ROS2의 토픽 이름과 타입 이름 규칙
+- ROS2의 기본 QoS
 - talker / listener와 양방향 통신 (Fast DDS, Cyclone DDS RMW)
-- 미루는 것: ROS 2에서 쓰는 Discovery Server (19), Zenoh 브리지 (21)
+- 미루는 것: ROS2에서 쓰는 Discovery Server (19), Zenoh 브리지 (21)
 
 ### 13. key 인스턴스와 수명주기
 - 인스턴스와 KeyHash

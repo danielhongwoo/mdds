@@ -63,7 +63,7 @@
 ## 직렬화
 - **CDR** (Common Data Representation): CORBA에서 온 바이너리 직렬화 규칙 (CORBA 3.3 Part 2 Sec. 9.3). 원시 값을 자기 크기의 배수 위치에 놓고 (4바이트 int는 기준점에서 4의 배수 위치. 기준점은 RTPS 페이로드에서는 헤더 4바이트 뒤이고, 정렬의 상한은 XCDR1이 8, XCDR2가 4), struct의 멤버를 타입 정보 없이 선언 순서대로 이어 붙인다. string과 sequence는 앞에 4바이트 길이 (원소 수)가 붙고, array는 붙지 않는다. 정수는 헤더가 알리는 엔디안으로 쓴다.
 - **정렬 틈과 끝 패딩**: 정렬 틈 (alignment gap)은 다음 값을 자기 크기의 배수 위치에 놓으려고 멤버 사이에 두는 바이트이고, 값은 규격이 정하지 않았다 (두 벤더와 mdds는 0). 끝 패딩은 페이로드 길이를 4의 배수로 맞추려고 끝에 붙이는 0 바이트이고, 그 수를 캡슐화 헤더 options의 하위 2비트에 적는다 (DDS-XTypes 1.3 Sec. 7.4.1.1, 7.6.3.1.2).
-- **XCDR1** (XTypes의 Extended CDR 버전 1): 고전 CDR 그대로 (최대 정렬 8)인 PLAIN_CDR (final과 appendable 타입. optional 멤버, bitmask, map의 규칙을 더했다)과, 멤버 추가와 순서 변경이 가능한 mutable 타입용 PL_CDR (ParameterList. 멤버마다 ID와 길이)의 두 형식 (DDS-XTypes 1.3 Sec. 7.4.1). ROS 2가 쓰는 방식이다.
+- **XCDR1** (XTypes의 Extended CDR 버전 1): 고전 CDR 그대로 (최대 정렬 8)인 PLAIN_CDR (final과 appendable 타입. optional 멤버, bitmask, map의 규칙을 더했다)과, 멤버 추가와 순서 변경이 가능한 mutable 타입용 PL_CDR (ParameterList. 멤버마다 ID와 길이)의 두 형식 (DDS-XTypes 1.3 Sec. 7.4.1). ROS2가 쓰는 방식이다.
 - **XCDR2** (Extended CDR 버전 2): 최대 정렬을 4로 줄이고, 타입 진화를 위해 본문 길이 헤더 (DHEADER)와 멤버별 헤더 (EMHEADER)를 도입한 개선판 (DDS-XTypes 1.3 Sec. 7.4.2). 구조가 바뀐 타입끼리도 안전하게 통신하기 위한 형식이다.
 
 ## 도구

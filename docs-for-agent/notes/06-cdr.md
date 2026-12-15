@@ -40,7 +40,7 @@
 - **원시 타입 매핑: u8, i8, u16, i16, u32, i32, u64, i64, f32, f64, bool.** Rust `char` (4바이트)와 `usize`에는 구현하지 않는다 (IDL char는 1바이트 Char8이고 해석하지 않는다. XTypes 7.4.1.1.2). f32 / f64는 비트를 그대로 옮기고 테스트는 비트로 비교한다 (NaN). Float128은 범위 밖. `write_bytes` / `read_bytes`를 두어 chapter7의 octet 배열 (GuidPrefix 12, Locator 주소 16)에 쓴다. `[T]`에는 trait를 구현하지 않는다 (sequence와 array가 `&` 하나 차이로 다른 바이트가 된다). sequence 쓰기는 `write_sequence(&[T])`. `[T; N]` 역직렬화는 `Vec`으로 모은 뒤 `try_into`.
 - **enum은 사용자가 trait를 직접 구현한다. 기본 holder는 i32다.** CORBA는 unsigned long이지만 XTypes 1.3 Table 32는 bit bound에 따라 Int8 / Int16 / Int32이고 기본 32다. `@bit_bound`와 `@value`가 있으면 크기와 값이 달라진다고 표에 적는다. 모르는 값은 `InvalidEnum`. union은 규칙 표만 둔다 (판별값 타입은 integer, char, boolean, enum. IDL 4.2 7.4.1. 어느 멤버도 고르지 않는 판별값과 default case가 있다. XTypes 규칙 (26)의 `?`). `Option<T>`에는 구현하지 않는다. @optional의 인코딩이 멤버 단위이고 버전마다 다르기 때문이다 (XCDR1은 멤버 헤더, XCDR2는 boolean. XTypes 7.4.3.5.2. chapter16).
 - **derive 매크로는 이 chapter에서 만들지 않는다.** `ShapeType`의 구현은 멤버마다 한 줄이라 손으로 쓰는 편이 규칙을 그대로 보여 준다. proc-macro crate (`syn`, `quote` 의존)를 더하면 독자가 Rust 매크로 작성법을 배워야 하고 그것은 이 책의 주제가 아니다. 반복이 실제로 부담되는 곳은 chapter16 (TypeObject 계열 타입 수십 개)이므로 거기서 다시 정한다 (후보: 의존 없는 `macro_rules!`, Annex B IDL을 chapter17에서 생성). [노트 16](16-xtypes.md#확인할-것)에 적었다. 이 결정으로 book/README.md 6의 소제목, roadmap의 IDL 줄과 `mdds-derive` 후보, 노트 17 완료 기준을 고쳤다.
-- **serde를 쓰지 않는다 (규약). 이유를 정확히 적는다.** serde Serializer는 타입을 알므로 정렬도 구현할 수 있다. 쓰지 않는 이유는 (1) XTypes가 멤버에 붙이는 정보 (@id, @key, @optional, @must_understand, 확장성)가 serde 데이터 모델에 없어 별도 속성 체계가 필요하고, (2) key만 직렬화하기 (chapter13)는 같은 타입의 두 번째 view이며, (3) 바이트 하나하나를 직접 쓰는 것이 이 책의 목적이기 때문이다. 비용: serde 생태계 (파생 매크로, 다른 형식)를 재사용하지 못한다. XCDR1 final 타입만 쓰는 응용 (ROS 2 메시지)이라면 serde 위의 CDR 구현도 충분하다. roadmap의 옛 이유 ("정렬을 표현할 수 없다")를 고쳤다.
+- **serde를 쓰지 않는다 (규약). 이유를 정확히 적는다.** serde Serializer는 타입을 알므로 정렬도 구현할 수 있다. 쓰지 않는 이유는 (1) XTypes가 멤버에 붙이는 정보 (@id, @key, @optional, @must_understand, 확장성)가 serde 데이터 모델에 없어 별도 속성 체계가 필요하고, (2) key만 직렬화하기 (chapter13)는 같은 타입의 두 번째 view이며, (3) 바이트 하나하나를 직접 쓰는 것이 이 책의 목적이기 때문이다. 비용: serde 생태계 (파생 매크로, 다른 형식)를 재사용하지 못한다. XCDR1 final 타입만 쓰는 응용 (ROS2 메시지)이라면 serde 위의 CDR 구현도 충분하다. roadmap의 옛 이유 ("정렬을 표현할 수 없다")를 고쳤다.
 - **key 직렬화, 최대 직렬화 크기, 타입 이름은 `CdrSerialize`에 넣지 않는다.** chapter13 (key holder, KeyHash의 16바이트 판정), chapter11 (타입 이름 매칭)이 위층 trait로 더한다. mdds-cdr은 인코딩만 맡는다.
 - **골든 바이트는 Wireshark에서 옮긴 hex 리터럴로 `tests/shape_type.rs`에 둔다.** pcap을 읽는 코드는 chapter7에 mdds-rtps에 생기므로 mdds-cdr의 테스트가 쓰면 의존이 거꾸로 된다. 리터럴마다 캡처 이름과 프레임 번호를 주석에 적는다. chapter7은 이 리터럴을 바꾸지 않고, 캡처의 사용자 DATA를 mdds-cdr로 역직렬화하는 end-to-end 테스트를 mdds-rtps `tests/`에 더한다 ([노트 7](07-rtps-messages.md) 완료 기준). `ShapeType`을 chapter8의 첫 전송에서 어디에 둘지는 [노트 8](08-best-effort-udp.md)에 남겼다.
 - **프레임 268 (key만 실린 DATA)은 끝 패딩 하나를 배우는 데만 쓴다.** key 페이로드의 바이트 형식을 정의하는 문장은 RTPS 2.5에도 XTypes 1.3에도 없다 (RTPS는 "key의 값"이라고만 한다. Sec. 9.4.2.12). "key 멤버만 가진 struct를 writer의 표현으로 직렬화한 것으로 보인다"는 읽기와 캡처가 맞지만 본문은 단정하지 않고 chapter13으로 넘긴다. Lab 6-3은 헤더 층이 패딩 3을 읽고 본문을 `String` 하나로 읽는 것만 단언한다.
@@ -70,7 +70,7 @@
 - bool의 0 / 1 이외 값을 두 벤더가 어떻게 받는지 (소스 미확인).
 - Fast-CDR은 틈을 쓰지 않고 버퍼 초기화에 기대므로, 버퍼를 다시 쓸 때 이전 샘플의 바이트가 틈에 남을 수 있다 [추정]. color 길이가 다른 샘플을 번갈아 보내는 캡처로 확인할 수 있다.
 - Wireshark 4.6.9의 `Copy` > `...as a Hex Stream` 메뉴 문구 (Lab 6-3 준비). GUI를 열어 확인하지 않았다.
-- 8바이트 정렬 값이 있는 타입의 상호운용 (정렬 기준점 결정의 실제 확인)은 float64가 있는 ROS 2 메시지로 chapter12에서 한다 ([노트 12](12-ros2-interop.md)).
+- 8바이트 정렬 값이 있는 타입의 상호운용 (정렬 기준점 결정의 실제 확인)은 float64가 있는 ROS2 메시지로 chapter12에서 한다 ([노트 12](12-ros2-interop.md)).
 
 ## 완료 기준
 - Lab 6-1을 끝낸 독자가 프레임 50의 데이터 28바이트를 멤버와 틈으로 나누어 설명할 수 있다.

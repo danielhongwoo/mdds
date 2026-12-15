@@ -93,7 +93,7 @@ Table 60 마지막 행은 "PL_CDR_LE"로 오타가 있다. 0x000b는 PL_CDR2_LE�
 ### 구현 현황 [추정, 원문 아님]
 - Cyclone DDS: XCDR1 / XCDR2 모두 지원. 타입 디스커버리는 빌드 옵션
 - Fast DDS: 둘 다 지원. 3.x는 non-final 타입에 XCDR2를 선호
-- ROS 2: 모든 메시지가 FINAL이라 XCDR1 CDR_LE
+- ROS2: 모든 메시지가 FINAL이라 XCDR1 CDR_LE
 
 ## 3. IDL 4.2
 

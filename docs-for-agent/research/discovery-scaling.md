@@ -50,14 +50,14 @@
   ```
   출력의 entityId로 위 분류 기준을 적용한다.
 
-## 5. 벤더와 ROS 2의 대안
+## 5. 벤더와 ROS2의 대안
 | 방식 | 예 | 무엇을 바꾸나 | 대가 |
 |---|---|---|---|
-| 중앙 서버 (hub) | Fast DDS Discovery Server | 각 참가자가 client로 서버에 유니캐스트로 보내고 서버가 다시 나눠 준다. 문서가 드는 이유는 SPDP가 노드가 늘면 패킷이 크게 늘고, 멀티캐스트가 WiFi 같은 곳에서 믿을 만하지 않다는 것. (재확인) v2는 같은 토픽에 매칭되는 상대가 있는 client끼리만 이어 SEDP를 더 줄인다 [확인, 조사 결과] | 서버가 디스커버리의 중심이 된다. backup 서버 기능 (재확인). ROS 2 도구가 전체 그래프를 보려면 Super Client로 설정해야 한다 (재확인) |
+| 중앙 서버 (hub) | Fast DDS Discovery Server | 각 참가자가 client로 서버에 유니캐스트로 보내고 서버가 다시 나눠 준다. 문서가 드는 이유는 SPDP가 노드가 늘면 패킷이 크게 늘고, 멀티캐스트가 WiFi 같은 곳에서 믿을 만하지 않다는 것. (재확인) v2는 같은 토픽에 매칭되는 상대가 있는 client끼리만 이어 SEDP를 더 줄인다 [확인, 조사 결과] | 서버가 디스커버리의 중심이 된다. backup 서버 기능 (재확인). ROS2 도구가 전체 그래프를 보려면 Super Client로 설정해야 한다 (재확인) |
 | | RTI Cloud Discovery Service | 참가자 공지 (SPDP)만 중계하고 SEDP는 참가자끼리 직접 [확인, 조사 결과] | 목적은 멀티캐스트가 없는 환경 |
 | 정적 설정 | Fast DDS STATIC EDP (XML), RTI Connext Micro DPSE, RTI LBED / LBPD | SEDP (또는 참가자 정보 일부)를 미리 쓴 설정으로 대신한다. SPDP는 계속 동작 [확인, 조사 결과]. DPSE는 (재확인) | 모든 endpoint를 미리 알아야 한다. 동적 참여를 잃는다. DPSE는 QoS 일치를 런타임에 검사하지 않는다 |
 | 유니캐스트 peer, 멀티캐스트 축소 | Cyclone DDS `General/AllowMulticast=spdp`, `Discovery/Peers`; Fast DDS initial peers | `spdp`는 SPDP에만 멀티캐스트를 쓰고 endpoint 디스커버리와 사용자 데이터는 모두 유니캐스트로 한다 (재확인). peer 목록은 디스커버리를 보낼 주소를 정한다 | peer 목록을 관리해야 한다. 유니캐스트 SPDP는 N*(N-1) |
-| 범위 제한 | ROS 2 `ROS_AUTOMATIC_DISCOVERY_RANGE` (SUBNET / LOCALHOST / OFF), `ROS_STATIC_PEERS` (Iron부터, `ROS_LOCALHOST_ONLY` 대체) | 디스커버리가 닿는 범위를 줄이고 필요한 peer만 더한다 [확인, 검색 요약. docs.ros.org 본문 미확인] | 범위 밖과는 통신하지 못한다 |
+| 범위 제한 | ROS2 `ROS_AUTOMATIC_DISCOVERY_RANGE` (SUBNET / LOCALHOST / OFF), `ROS_STATIC_PEERS` (Iron부터, `ROS_LOCALHOST_ONLY` 대체) | 디스커버리가 닿는 범위를 줄이고 필요한 peer만 더한다 [확인, 검색 요약. docs.ros.org 본문 미확인] | 범위 밖과는 통신하지 못한다 |
 | 다른 프로토콜 | Zenoh (rmw_zenoh) | router 중심, interest 단위 디스커버리 ([middleware-comparison.md 4절](middleware-comparison.md#4-디스커버리-관점-chapter-0의-핵심-근거)) | DDS 와이어 상호운용을 포기한다 |
 
 - 출처
@@ -65,7 +65,7 @@
   - Fast DDS STATIC EDP: https://raw.githubusercontent.com/eProsima/Fast-DDS-docs/master/docs/fastdds/discovery/static.rst [확인, 조사 결과]
   - Cyclone DDS 설정: https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/master/docs/manual/config/config_file_reference.rst (재확인). 규모 확장 가이드는 찾지 못함
   - RTI Cloud Discovery Service: https://community.rti.com/static/documentation/connext-dds/current/doc/manuals/addon_products/cloud_discovery_service/introduction.html [확인, 조사 결과]. LBED / LBPD: https://community.rti.com/static/documentation/connext-dds/7.1.0/doc/api/connext_dds/api_c/group__DDSDiscoveryConfigQosModule.html [확인, 조사 결과]
-  - ROS 2: https://docs.ros.org/en/iron/Tutorials/Advanced/Improved-Dynamic-Discovery.html [추정, 차단되어 본문 미확인]
+  - ROS2: https://docs.ros.org/en/iron/Tutorials/Advanced/Improved-Dynamic-Discovery.html [추정, 차단되어 본문 미확인]
 
 ## 6. 표준화 상태
 - RTPS 2.5 (formal/22-04-01) 이후 더 큰 네트워크용 디스커버리가 규격에 더해진 증거는 찾지 못했다. [추정]
@@ -80,5 +80,5 @@
 
 ## 8. 확인하지 못한 것
 - 참가자 수를 바꿔 가며 디스커버리 트래픽을 잰 독립 측정 수치. 찾은 논문 (Park 2012, DGIST "Discovery Storm", arXiv 2608.02242 등)은 본문을 읽지 못했다. 이 저장소에서 참가자 수를 늘려 직접 재는 시나리오를 더하는 것도 방법이다.
-- ROS 2 디스커버리 범위 설정의 공식 문서 본문 (docs.ros.org 차단).
+- ROS2 디스커버리 범위 설정의 공식 문서 본문 (docs.ros.org 차단).
 - Fast DDS initial peers 문서 본문.

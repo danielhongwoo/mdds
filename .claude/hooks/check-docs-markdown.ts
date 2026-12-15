@@ -70,8 +70,16 @@ function checkCharacters(lines: string[], report: Report): void {
   });
 }
 
-/** 바꾸기로 정한 표현. 패턴과 고칠 방향. */
-const BANNED: { pattern: RegExp; message: string; scope: (rel: string) => boolean }[] = [
+/**
+ * 바꾸기로 정한 표현. 패턴과 고칠 방향.
+ * outsideQuotes가 참이면 큰따옴표 안 (원문을 인용한 제목)은 검사하지 않는다.
+ */
+const BANNED: {
+  pattern: RegExp;
+  message: string;
+  scope: (rel: string) => boolean;
+  outsideQuotes?: boolean;
+}[] = [
   {
     pattern: /C\+*판/,
     message: '"C판", "C++판" 대신 "C 언어 구현", "C++ 언어 구현"',
@@ -88,6 +96,13 @@ const BANNED: { pattern: RegExp; message: string; scope: (rel: string) => boolea
     scope: () => true,
   },
   {
+    pattern: /ROS 2/,
+    message:
+      '본문은 "ROS2"로 붙여 쓴다. 원문 제목을 인용할 때만 큰따옴표로 감싸 원문대로 둔다 (markdown.md ROS2 표기)',
+    scope: () => true,
+    outsideQuotes: true,
+  },
+  {
     pattern: /\/Users\/|~\/work\//,
     message: '특정 OS나 개인의 경로 대신 "프로젝트 디렉터리"',
     scope: (rel) => rel.startsWith("book/"),
@@ -100,7 +115,8 @@ function checkBanned(rel: string, lines: string[], report: Report): void {
     if (line.trimStart().startsWith("```")) inFence = !inFence;
     if (inFence) return;
     for (const rule of BANNED) {
-      if (rule.scope(rel) && rule.pattern.test(line)) {
+      const text = rule.outsideQuotes ? line.replace(/"[^"]*"/g, '""') : line;
+      if (rule.scope(rel) && rule.pattern.test(text)) {
         report.errors.push({ line: i + 1, message: rule.message });
       }
     }

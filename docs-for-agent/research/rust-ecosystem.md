@@ -13,7 +13,7 @@
 - 지원: RTPS over UDP, 디스커버리, reliable / best-effort, HISTORY, 키 있는 / 없는 토픽, 단편화 [확인]. RTPS 버전, XTypes는 명시 없음. DDS Security 언급 없음 [확인]
 - 미구현: partition, time-based filter, presentation, deadline, zero-copy, 공유 메모리 [확인]
 - 구조: rtps-rs에서 출발. 코드 생성 없음. Serde 기반 제네릭 DataReader / DataWriter, 기본 CDR. 키 토픽은 `Keyed` trait. mio `Poll` API와 async API 둘 다 제공 [확인]
-- 상호운용: ROS 2 데이터 교환 주장. 릴리스 노트에 Cyclone / Fast DDS 관련 수정 있음. 상호운용 결과 저장소 jhelovuo/dds-rtps [확인]
+- 상호운용: ROS2 데이터 교환 주장. 릴리스 노트에 Cyclone / Fast DDS 관련 수정 있음. 상호운용 결과 저장소 jhelovuo/dds-rtps [확인]
 - 읽을 가치: 한 crate 안에서 Rust다운 구조를 보기 좋다.
 
 ### dust_dds (S2E Software Systems)
@@ -28,16 +28,16 @@
 ### 그 밖
 - rtps-rs (Klapeyron): https://github.com/Klapeyron/rtps-rs , 마지막 릴리스 0.1.2 (2020-12), 중단 상태 [요약]
 - xdds/rtps: 2016년이 마지막, 빌드 어려움 [요약]
-- ros2-client: https://github.com/jhelovuo/ros2-client , RustDDS 위의 순수 Rust ROS 2 클라이언트 [요약]
+- ros2-client: https://github.com/jhelovuo/ros2-client , RustDDS 위의 순수 Rust ROS2 클라이언트 [요약]
 
 ## 2. C/C++ 구현의 Rust 바인딩
 - cyclors (ZettaScaleLabs): https://github.com/ZettaScaleLabs/cyclors , Cyclone DDS C API 저수준 바인딩, Apache-2.0 [확인]
 - cyclonedds-rs: 상위 API, 마지막 릴리스 0.6.5 (2023-01) [요약]
-- rclrs, r2r, rclrust: C rcl에 링크, ROS 2 설치 필요 [요약]
+- rclrs, r2r, rclrust: C rcl에 링크, ROS2 설치 필요 [요약]
 
 ## 3. 참고할 C/C++ 구현
 - **Eclipse Cyclone DDS**: https://github.com/eclipse-cyclonedds/cyclonedds . EPL-2.0 / EDL-1.0. DDSI-RTPS 2.5, XTypes 1.3 (일부 제약), Security 1.1 지원 주장. `ddsperf` 포함 [확인]. RTPS 코드를 읽기에 가장 좋은 C 코드로 평가된다.
-- **eProsima Fast DDS**: https://github.com/eProsima/Fast-DDS . Apache-2.0, C++. ROS 2 기본 구현 [확인]. RTPS 계층이 분리돼 있지만 코드가 크다.
+- **eProsima Fast DDS**: https://github.com/eProsima/Fast-DDS . Apache-2.0, C++. ROS2 기본 구현 [확인]. RTPS 계층이 분리돼 있지만 코드가 크다.
 - **OpenDDS**: https://github.com/OpenDDS/OpenDDS . 허용적 라이선스. DDS-RTPS 2.3 구현 [요약]
 - **RTI Connext**: 상용. 코드 읽기 용도로는 쓸 수 없다. Shapes Demo는 무료 [요약]
 

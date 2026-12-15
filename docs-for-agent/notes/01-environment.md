@@ -20,7 +20,7 @@
 - 버전 표, 빌드 문제 대응, 검토한 다른 네트워크 방식 같은 세부 사항을 본문에 옮기지 않는다. `docs/environment/`와 `docker/README.md`로 링크한다.
 - 멀티캐스트 동작 확인 (chapter2), DDS 통신과 캡처 (chapter3, 4)
 - mdds 코드 작성과 규격 정독 (chapter5부터)
-- ROS 2 환경 (chapter12)
+- ROS2 환경 (chapter12)
 - `ddsperf` 등 벤더 고유 도구. 모든 시나리오는 OMG `shape_main` 하나로 만든다.
 
 ## 산출물
@@ -36,11 +36,11 @@
 - 왜
   1. 공개용: 둘 다 허용적 오픈 소스 라이선스다 (Fast DDS Apache-2.0, Cyclone DDS EPL-2.0 또는 EDL-1.0. 각 저장소의 LICENSE). 소스에서 빌드하고 들여다볼 수 있다. Fast DDS 라이브러리에 따로 상용판은 없고, eProsima는 유료 지원과 모니터링 도구의 Pro판을 판다.
   2. 시험 참여: 둘 다 OMG 상호운용 시험 릴리스 (omg-dds/dds-rtps v2.1.2026)에 실행 파일이 있다.
-  3. ROS 2: REP 2000에서 Jazzy, Kilted 모두 `rmw_fastrtps_cpp` (기본)와 `rmw_cyclonedds_cpp`가 Tier 1이다 (2026-10 확인).
+  3. ROS2: REP 2000에서 Jazzy, Kilted 모두 `rmw_fastrtps_cpp` (기본)와 `rmw_cyclonedds_cpp`가 Tier 1이다 (2026-10 확인).
   4. 서로 독립된 두 구현: 만든 곳 (eProsima라는 회사, Eclipse 재단 프로젝트 "Eclipse Cyclone DDS")과 언어 (C++, C)가 다르다.
 - 버린 대안
-  - RTI Connext, CoreDX, InterCom DDS: 상용이라 소스에서 빌드할 수 없다. Connext는 ROS 2 Tier 1이고 "DDS 시장 점유율 70% 이상"을 주장하지만 (RTI 자료, 원 출처는 2014년 무렵 Embedded Market Forecasters) 공개용 원칙에 맞지 않는다.
-  - OpenDDS: 오픈 소스이고 시험에도 참여하지만 REP 2000의 ROS 2 지원 목록에 없다.
+  - RTI Connext, CoreDX, InterCom DDS: 상용이라 소스에서 빌드할 수 없다. Connext는 ROS2 Tier 1이고 "DDS 시장 점유율 70% 이상"을 주장하지만 (RTI 자료, 원 출처는 2014년 무렵 Embedded Market Forecasters) 공개용 원칙에 맞지 않는다.
+  - OpenDDS: 오픈 소스이고 시험에도 참여하지만 REP 2000의 ROS2 지원 목록에 없다.
   - Dust DDS, RustDDS: 오픈 소스 Rust 구현이지만 REP 2000 목록에 없고, RustDDS는 OMG 시험 릴리스에도 없다. Rust 구조의 참고 코드로만 본다 ([rust-ecosystem.md](../research/rust-ecosystem.md)).
 - 버린 근거: "가장 널리 쓰인다", "인지도가 가장 높다". 구현별 사용량의 독립 통계가 없다. GitHub 별 (2026-10-30)은 Fast DDS 2940, OpenDDS 1520, Cyclone DDS 1356으로 약한 지표일 뿐이다.
 

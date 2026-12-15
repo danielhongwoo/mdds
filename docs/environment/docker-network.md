@@ -64,7 +64,7 @@ Mac 대신 Linux 머신의 Docker Engine을 써도 Dockerfile과 compose는 그�
 | gateway | 172.28.0.1 | VM 안. DDS 참가자 아님 |
 | `cyclone` | 172.28.0.10 | 유니캐스트 포트는 임의 (아래 참고) |
 | `fastdds` | 172.28.0.11 | 유니캐스트 7410 / 7411 |
-| 벤더 컨테이너 추가분 | 172.28.0.12 - .19 | 예: ROS 2 이미지 (chapter12) |
+| 벤더 컨테이너 추가분 | 172.28.0.12 - .19 | 예: ROS2 이미지 (chapter12) |
 | mdds 컨테이너 `mdds1`, `mdds2`, `mdds3` | 172.28.0.20, .21, .22 | 이미지 `mdds/tools`. chapter8부터. compose profile `mdds`라 이름을 적어 띄운다 |
 | mdds 컨테이너 추가분 | 172.28.0.23 부터 | |
 | 멀티캐스트 | 239.255.0.1:7400 | SPDP (도메인 0). bridge 안에서만 |

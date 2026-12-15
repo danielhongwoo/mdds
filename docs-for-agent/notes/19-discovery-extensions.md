@@ -21,7 +21,7 @@
 
 ## 읽을 규격과 문서
 - RTPS 2.5 Sec. 8.5 (디스커버리 모듈, "small to medium scale"), Sec. 8.5.1, Sec. 7.2 (단일 장애점이 없어야 함). 벤더 기능이 이 중 무엇을 바꾸는지 대조한다
-- Fast DDS 문서: Discovery Server, STATIC EDP. 출처는 [research/discovery-scaling.md 5절](../research/discovery-scaling.md#5-벤더와-ros-2의-대안)
+- Fast DDS 문서: Discovery Server, STATIC EDP. 출처는 [research/discovery-scaling.md 5절](../research/discovery-scaling.md#5-벤더와-ros2의-대안)
 - RTI Cloud Discovery Service, Connext Micro DPSE 문서 (같은 곳)
 - OMG 이슈 DDSIRTP26-37
 

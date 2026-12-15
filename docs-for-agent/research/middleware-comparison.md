@@ -87,7 +87,7 @@ DDS 열은 규격이 아니라 구현의 성질이다. 근거는 6절 "DDS 구�
 
 | 기준 | DDS | ZeroMQ | Zenoh | MQTT | SOME/IP | DDS-XRCE |
 |---|---|---|---|---|---|---|
-| ROS 2 | 기본 RMW (Fast DDS), Cyclone DDS, Connext | rmw 없음 | rmw_zenoh. Kilted (2025-05)부터 Tier 1 (재확인) | rmw 없음. bridge (mqtt_client) | 직접 관계 없음. bridge 연구와 PoC | micro-ROS (rmw_microxrcedds)로 MCU를 ROS 2에 붙임 |
+| ROS2 | 기본 RMW (Fast DDS), Cyclone DDS, Connext | rmw 없음 | rmw_zenoh. Kilted (2025-05)부터 Tier 1 (재확인) | rmw 없음. bridge (mqtt_client) | 직접 관계 없음. bridge 연구와 PoC | micro-ROS (rmw_microxrcedds)로 MCU를 ROS2에 붙임 |
 | 타입 | IDL, XTypes (타입 진화) | 없음 | 없음 (rmw_zenoh는 CDR과 type hash 사용) | 없음 | ARXML 모델 | IDL (DDS와 같음) |
 | 큰 데이터 | 단편화 (DATA_FRAG), 구현별 공유 메모리 | 공유 메모리 없음 | 공유 메모리 (rmw_zenoh 기본 임계값 512 bytes) | 전용 기능 없음 | UDP 1400 bytes 권장, TCP 또는 SOME/IP-TP | 제약 기기용이라 해당 없음 |
 | 다수 로봇 / 무선 | 디스커버리 트래픽이 문제로 지적됨 (4절) | 해당 기능 없음 | 디스커버리 트래픽 감소를 설계 목표로 함 (4절) | broker 부하 | 차량 안 수십 ECU 가정 [추정] | Agent가 DDS 쪽을 맡음 |
@@ -96,11 +96,11 @@ DDS 열은 규격이 아니라 구현의 성질이다. 근거는 6절 "DDS 구�
 - DDS는 내장 디스커버리를 규격으로 요구한다. 브로커와 이름 서버 없이, 새 참가자가 언제든 들어오고 나간다 (RTPS 2.5 Sec. 7.2). 다른 대상과 비교하면 이것이 DDS의 특징이다. ZeroMQ와 MQTT에는 디스커버리가 없고, SOME/IP-SD는 서비스 단위의 단순한 offer / find이며, XRCE는 Agent에게 맡긴다.
 - 대가: SPDP / SEDP는 모든 참가자가 모든 엔드포인트 정보를 교환한다. 규격도 이것이 소~중규모용이라고 적는다 (RTPS 2.5 Sec. 8.5.1).
 - Zenoh 블로그 (2021-03-23)는 DDS 디스커버리 트래픽이 n*(n-1)*(r+w)로 는다고 쓴다 (n: 참가자 수, r / w: 참가자당 reader / writer 수). (재확인) [벤더 주장]
-- 같은 글의 측정: ROS 2 Foxy, TurtleBot Burger SLAM + 노트북 RViz2, WiFi에서 DDS 디스커버리 686 packets / 251,576 bytes. zenoh-plugin-dds를 거치면 31 packets / 6,617 bytes (97.37% 감소), 두 기법을 함께 쓰면 99.97% 감소. 단일 시나리오이고 벤더 측정이다. (재확인) [벤더 주장]
+- 같은 글의 측정: ROS2 Foxy, TurtleBot Burger SLAM + 노트북 RViz2, WiFi에서 DDS 디스커버리 686 packets / 251,576 bytes. zenoh-plugin-dds를 거치면 31 packets / 6,617 bytes (97.37% 감소), 두 기법을 함께 쓰면 99.97% 감소. 단일 시나리오이고 벤더 측정이다. (재확인) [벤더 주장]
   - 출처: https://zenoh.io/blog/2021-03-23-discovery/
-- ROS 2 core team은 2023-09-27 "ROS 2 alternative middleware report"에서 DDS의 문제가 배포마다 해결은 되지만 DDS를 잘 아는 사람의 응용별 DDS 설정 ("expert application-specific DDS configuration")이 필요한 경우가 많다고 하고, Zenoh가 요구 사항을 가장 잘 만족하며 사용자 추천도 가장 많았다고 결론 냈다. 구체적 요구 사항과 점수는 링크된 PDF 보고서에 있다 (읽지 못함). (재확인)
+- ROS2 core team은 2023-09-27 "ROS 2 alternative middleware report"에서 DDS의 문제가 배포마다 해결은 되지만 DDS를 잘 아는 사람의 응용별 DDS 설정 ("expert application-specific DDS configuration")이 필요한 경우가 많다고 하고, Zenoh가 요구 사항을 가장 잘 만족하며 사용자 추천도 가장 많았다고 결론 냈다. 구체적 요구 사항과 점수는 링크된 PDF 보고서에 있다 (읽지 못함). (재확인)
   - 출처: https://discourse.openrobotics.org/t/ros-2-alternative-middleware-report/33771
-- ROS 2 Kilted Kaiju (2025-05-23)가 Zenoh를 Tier 1 미들웨어로 지원한 첫 릴리스다. (재확인) Lyrical의 기본 RMW는 여전히 Fast DDS다 [확인, 조사 결과].
+- ROS2 Kilted Kaiju (2025-05-23)가 Zenoh를 Tier 1 미들웨어로 지원한 첫 릴리스다. (재확인) Lyrical의 기본 RMW는 여전히 Fast DDS다 [확인, 조사 결과].
   - 출처: https://www.openrobotics.org/blog/2025/5/23/ros-2-kilted-kaiju-released
 - rmw_zenoh는 multicast scouting을 기본으로 끄고 router로 디스커버리를 한다. 잘못 설정된 네트워크 문제와 같은 LAN 안 로봇끼리의 통제되지 않은 통신을 막기 위해서라고 설계 문서가 적는다. [확인]
   - 출처: https://github.com/ros2/rmw_zenoh/blob/rolling/docs/design.md
@@ -130,7 +130,7 @@ MCU 위에서 agent 없이 RTPS 노드로 도는 구현
 - RTI Connext Cert for Connext Drive: TUV SUD가 ISO 26262 ASIL D로 인증한 SEooC. 모든 메모리를 시작할 때 할당한다. https://www.rti.com/hubfs/_Collateral/Datasheets/rti-datasheet-connext-cert-for-connext-drive.pdf (재확인). 인증 대상 버전과 인증서 번호는 데이터시트에 없음
 - RTI Connext DDS Cert: DO-178C Level A 인증 증거 패키지 (2015, Verocel 제작). 항공은 제품 인증이 아니라 고객이 당국에 내는 증거 방식. https://www.rti.com/news/do-178c-cert-data-package [확인]
 - eProsima Safe DDS: Fast DDS와 별개로 새로 작성한 상용 제품. 포럼 공지는 ASIL D 인증을 주장하지만 인증 기관이 없고, 공식 문서는 "designed for compliance"라고만 씀. https://safe-dds.docs.eprosima.com/main/ [확인], https://discourse.openrobotics.org/t/announcement-safe-dds-3-0-is-iso-26262-asil-d-certified-ros-2-tutorial-field-deployment/50361 [벤더 주장]
-- Apex.AI: 2021 발표에서 Apex.OS (ROS 2 상용 fork, 당시 DDS는 Connext Micro)가 TUV NORD 감사로 ASIL D. 현재 Apex.Grace 페이지는 ASIL B로 표기. https://www.apex.ai/apexgrace [확인]. ROS 2 (rclcpp) 자체는 인증되지 않음
+- Apex.AI: 2021 발표에서 Apex.OS (ROS2 상용 fork, 당시 DDS는 Connext Micro)가 TUV NORD 감사로 ASIL D. 현재 Apex.Grace 페이지는 ASIL B로 표기. https://www.apex.ai/apexgrace [확인]. ROS2 (rclcpp) 자체는 인증되지 않음
 - TTTech Auto MotionWise Cyclone DDS: ASIL D 인증 진행 중. 완료는 확인 못 함. https://www.trustmotion.com/knowledge-platform/motionwise-cyclone-dds-unleashed [확인]
 - 오픈소스 Cyclone DDS, Fast DDS: 인증 주장 없음 [추정]
 - 공통점: 안전 에디션은 DDS API의 부분 집합이고, 시작 시 메모리 할당, 정적 디스커버리 지원을 갖는다.
@@ -143,7 +143,7 @@ MCU 위에서 agent 없이 RTPS 노드로 도는 구현
 - wire protocol ZMTP 3.0 (23/ZMTP)은 stable, 3.1은 draft. 커뮤니티 규격이다. https://rfc.zeromq.org/spec/23/ [확인]
 - 보안: NULL, PLAIN, CURVE와 27/ZAP. https://rfc.zeromq.org/spec/25/ [확인]
 - 최신: libzmq 4.3.5 (2023-10-09), 이 판에서 라이선스가 MPL-2.0으로 바뀜. https://github.com/zeromq/libzmq/releases [확인]
-- ROS 2 공식 rmw 목록에 없음. https://docs.ros.org/en/lyrical/Concepts/Advanced/About-Middleware-Implementations.html [확인]
+- ROS2 공식 rmw 목록에 없음. https://docs.ros.org/en/lyrical/Concepts/Advanced/About-Middleware-Implementations.html [확인]
 
 ### Zenoh
 - peer (기본), client, router 모드. https://zenoh.io/docs/getting-started/deployment/ [확인]
@@ -162,7 +162,7 @@ MCU 위에서 agent 없이 RTPS 노드로 도는 구현
 - 3.1.1 (OASIS 2014-10-29, ISO/IEC 20922 승인 발표 2016-07-19): 전송은 ordered, lossless, bi-directional byte stream (TCP, TLS, WebSocket). UDP는 그대로는 부적합. https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html , https://www.oasis-open.org/2016/07/19/oasis-mqtt-internet-of-things-standard-now-approved-by-iso-iec-jtc1/ [확인]
 - MQTT-SN 1.2 (2013, IBM 문서): gateway 발견 (ADVERTISE, SEARCHGW, GWINFO), sleeping client, QoS -1. 2.0은 OASIS에서 작업 중. [확인] (PDF), 2.0 진행 상황은 [추정]
 - HA와 clustering은 규격 밖, 구현 기능 (EMQX, Mosquitto Pro). [3rd]
-- ROS 2 bridge: https://github.com/ika-rwth-aachen/mqtt_client [확인]
+- ROS2 bridge: https://github.com/ika-rwth-aachen/mqtt_client [확인]
 
 ### SOME/IP
 - 규격: AUTOSAR FO R25-11 (2025-11-27). SOME/IP PRS https://www.autosar.org/fileadmin/standards/R25-11/FO/AUTOSAR_FO_PRS_SOMEIPProtocol.pdf , SOME/IP-SD PRS https://www.autosar.org/fileadmin/standards/R25-11/FO/AUTOSAR_FO_PRS_SOMEIPServiceDiscoveryProtocol.pdf [확인]
@@ -178,7 +178,7 @@ MCU 위에서 agent 없이 RTPS 노드로 도는 구현
 - Agent 발견: multicast GET_INFO (기본 239.255.0.2:7400) 또는 미리 설정한 주소. [확인]
 - 구현: eProsima Micro XRCE-DDS Client / Agent 3.0.2 (2026-08 / 2026-09). 전송 UDP, TCP, serial, CAN FD (Agent, Linux), custom. https://micro-xrce-dds.docs.eprosima.com/en/latest/ [확인]
 - micro-ROS: rclc + rmw_microxrcedds, 정적 메모리 풀, 지원 distro humble / jazzy / kilted / lyrical / rolling. 안전 표준으로 개발하지 않았다고 명시. https://github.com/micro-ROS/rmw_microxrcedds , https://micro.vulcanexus.org/ [확인]
-- PX4가 비행 컨트롤러와 ROS 2 사이에 uXRCE-DDS를 쓴다. https://docs.px4.io/main/en/middleware/uxrce_dds.html [확인]
+- PX4가 비행 컨트롤러와 ROS2 사이에 uXRCE-DDS를 쓴다. https://docs.px4.io/main/en/middleware/uxrce_dds.html [확인]
 
 비교 대상에 넣지 않은 OPC UA (data-centric에 가장 가까운 다른 산업 표준)는 [opc-ua.md](opc-ua.md)에 따로 정리했다.
 
@@ -186,7 +186,7 @@ MCU 위에서 agent 없이 RTPS 노드로 도는 구현
 - DDS 안전 에디션의 인증서 원문 (어느 제품도 TUV 인증서나 인증 DB 항목을 보지 못함). Safe DDS의 인증 기관, Apex.Grace의 ASIL 수준 (B / D).
 - IEC 61508, IEC 62304, EN 50128 인증을 받은 DDS 제품 (찾지 못함).
 - Connext Micro의 MCU용 flash / RAM 수치.
-- ROS 2 alternative middleware report PDF 본문 (요구 사항과 점수).
+- "ROS 2 alternative middleware report" PDF 본문 (요구 사항과 점수).
 - zenoh-pico의 동적 할당 여부와 손실 링크 동작 (소스로 확인).
 - Zenoh 1.10.2 릴리스 연도 표기.
-- 대상별 실제 사용 분야의 구체 사례. 지금 표의 분야 열은 규격의 목적, 공식 통합 (ROS 2, AUTOSAR, PX4)과 벤더 주장에 기댄다.
+- 대상별 실제 사용 분야의 구체 사례. 지금 표의 분야 열은 규격의 목적, 공식 통합 (ROS2, AUTOSAR, PX4)과 벤더 주장에 기댄다.

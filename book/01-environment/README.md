@@ -8,7 +8,7 @@
 
 이 책은 벤더가 실제로 보낸 패킷을 먼저 보고 규격에서 근거를 찾는다. 그러려면 환경이 다음 세 가지 조건을 만족해야 한다.
 
-- **서로 다른 구현 두 개.** 같은 구현끼리만 통신하게 하면 그 구현이 규격을 해석한 방식이 정답처럼 보인다. 서로 다른 두 구현의 통신을 관찰해야 규격이 정한 부분과 구현이 선택한 부분을 구별할 수 있다. Cyclone DDS와 Fast DDS를 쓴다. 둘 다 오픈 소스이므로 (Fast DDS는 Apache-2.0, Cyclone DDS는 EPL-2.0 또는 BSD 계열의 EDL-1.0 가운데 하나를 선택하는 이중 라이선스) 소스에서 빌드하고 내부를 분석할 수 있으며, OMG 상호운용 시험에 참여한다. 또한 ROS 2가 가장 높은 등급 (Tier 1)으로 지원하는 오픈 소스 DDS다 ([REP 2000](https://www.ros.org/reps/rep-2000.html)의 Jazzy, Kilted 기준. Fast DDS가 기본). 그리고 두 구현은 서로 독립적으로 개발된다. Fast DDS는 eProsima라는 회사가 C++로, Cyclone DDS는 Eclipse 재단 (Eclipse IDE와 Jakarta EE를 관리하는 오픈 소스 재단)의 프로젝트로서 C로 개발한다.
+- **서로 다른 구현 두 개.** 같은 구현끼리만 통신하게 하면 그 구현이 규격을 해석한 방식이 정답처럼 보인다. 서로 다른 두 구현의 통신을 관찰해야 규격이 정한 부분과 구현이 선택한 부분을 구별할 수 있다. Cyclone DDS와 Fast DDS를 쓴다. 둘 다 오픈 소스이므로 (Fast DDS는 Apache-2.0, Cyclone DDS는 EPL-2.0 또는 BSD 계열의 EDL-1.0 가운데 하나를 선택하는 이중 라이선스) 소스에서 빌드하고 내부를 분석할 수 있으며, OMG 상호운용 시험에 참여한다. 또한 ROS2가 가장 높은 등급 (Tier 1)으로 지원하는 오픈 소스 DDS다 ([REP 2000](https://www.ros.org/reps/rep-2000.html)의 Jazzy, Kilted 기준. Fast DDS가 기본). 그리고 두 구현은 서로 독립적으로 개발된다. Fast DDS는 eProsima라는 회사가 C++로, Cyclone DDS는 Eclipse 재단 (Eclipse IDE와 Jakarta EE를 관리하는 오픈 소스 재단)의 프로젝트로서 C로 개발한다.
 - **두 구현에서 같게 동작하는 프로그램.** 벤더마다 예제 프로그램이 다르면 패킷의 차이가 구현 때문인지 프로그램 때문인지 알 수 없다. 그래서 OMG의 상호운용 시험 저장소에 있는 **shape_main**을 쓴다. shape_main은 DDS 구현 사이의 상호운용 시험을 위해 만든 명령행 프로그램이다. 도형 하나의 색, 위치 (x, y), 크기를 담은 ShapeType 샘플을 발행하거나 구독하고 (색이 key이다), 보내거나 받은 샘플을 토픽 이름, 색, x, y, 크기 순으로 한 줄씩 출력한다. 이름의 shape는 이 프로그램이 주고받는 데이터가 도형이라는 뜻이다. 타입 이름이 ShapeType이고, 시험에서는 Square 같은 도형 이름을 토픽 이름으로 쓴다. 도형은 시험용 데이터의 소재일 뿐 DDS의 동작이나 패킷 구조와는 관계가 없으므로, 이름에 의미를 둘 필요는 없다. 토픽 이름과 QoS 정책 (신뢰성, durability 등)은 명령행 옵션으로 지정한다. 벤더마다 구현 (Cyclone용은 C 언어 구현, Fast DDS 등은 C++ 언어 구현)이 따로 있고 각각 그 벤더의 DDS 라이브러리로 빌드되지만, 명령행 옵션, 동작, 출력 형식은 같도록 맞춰져 있다. 그래서 두 컨테이너 사이에서 달라지는 것은 DDS 라이브러리뿐이다.
 - **패킷을 빠짐없이 볼 수 있는 네트워크.** 두 프로그램이 서로 다른 호스트처럼 통신하고, 두 프로그램 사이의 패킷을 통신의 시작부터 끝까지 캡처할 수 있어야 한다. 또한 다른 트래픽이 섞이지 않아야 캡처를 분석하기 쉽다.
 
@@ -300,4 +300,4 @@ flowchart LR
 - [Docker: Compose file reference](https://docs.docker.com/reference/compose-file/): `compose.yaml`의 항목 (`networks`, `ipv4_address`, `volumes`, `init`, `cap_add`)
 - [Docker: Linux post-installation steps](https://docs.docker.com/engine/install/linux-postinstall/): `docker` 그룹이 주는 권한과 그 위험 (2.1절)
 - [omg-dds/dds-rtps README (커밋 526dc56e)](https://github.com/omg-dds/dds-rtps/blob/526dc56eed8b1965a81ba5b7a644c4489337fe0a/README.md): shape_main의 옵션, 단계별 출력 문자열, 상호운용 시험 스크립트가 시험 항목을 돌리는 방식
-- [REP 2000](https://www.ros.org/reps/rep-2000.html): ROS 2 배포판별 지원 플랫폼과 DDS 구현의 지원 등급 (1절)
+- [REP 2000](https://www.ros.org/reps/rep-2000.html): ROS2 배포판별 지원 플랫폼과 DDS 구현의 지원 등급 (1절)
