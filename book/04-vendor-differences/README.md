@@ -8,7 +8,7 @@ chapter3에서는 두 벤더에 공통인 흐름을 보았다. 이 chapter에서
 
 두 벤더가 통신에 성공하는 데 필요한 것은 규격이 "해야 한다"로 정한 최소 요구뿐이다. 그 밖의 것, 예를 들어 자기를 알리는 주기, 받을 포트, 메시지에 덧붙이는 정보, HEARTBEAT를 얼마나 자주 보낼지는 구현이 고른다. 그래서 chapter3의 두 캡처는 같은 흐름이지만 자세히 보면 곳곳이 다르다.
 
-mdds를 만들 때 이 구분이 중요하다. 캡처에서 본 동작을 그대로 따라 하면 "Cyclone처럼" 또는 "Fast DDS처럼" 동작하는 구현이 된다. 물어야 할 것은 "어느 쪽을 따라야 하나"가 아니라 "이것은 규격의 어느 쪽인가"다. 이 chapter는 규격의 문장을 네 가지로 나누어 본다.
+mdds를 만들 때 이 구분이 중요하다. 캡처에서 본 동작을 그대로 따라 하면 "Cyclone처럼" 또는 "Fast DDS처럼" 동작하는 구현이 된다. 물어야 할 것은 "어느 벤더를 따라야 하나"가 아니라 "이 동작을 규격은 어떻게 정했는가"다. 이 chapter는 규격의 문장을 네 가지로 나누어 본다.
 - **값을 정한 것**: 그대로 따라야 한다. 예: 멀티캐스트 주소.
 - **기본값만 준 것**: 기본값으로 시작하되 바꿀 수 있다. 예: 공지 주기.
 - **비워 둔 영역**: 벤더가 채우라고 번호 구간을 남겨 둔 것. 예: 벤더 전용 PID (ParameterId. 참가자 정보나 writer 정보 같은 DATA 안에서 항목마다 붙는 번호로, chapter3의 상세 창에서 본 `PID_TOPIC_NAME`이 그 하나다).
@@ -171,7 +171,7 @@ Cyclone DDS가 발행한 `reliable-cyclone-pub`과 Fast DDS가 발행한 `reliab
 #### 2.2.7 이 chapter에서 답하지 않는 것
 
 - dispose가 `[_D]`인데 그 뒤의 writer 정리가 `[UD]`인 이유와 key만 직렬화하는 규칙 -> chapter13
-- 규격의 문장은 공지 (SPDP)로 갱신한다고 하는데 Fast DDS는 모든 메시지로 갱신한다. mdds는 어느 쪽을 따를지 -> chapter9
+- 규격의 문장은 공지 (SPDP)로 갱신한다고 하는데 Fast DDS는 모든 메시지로 갱신한다. mdds는 규격의 문장과 Fast DDS의 동작 가운데 어느 것을 따를지 -> chapter9
 - SIGKILL로 강제 종료된 프로세스의 IGMP Leave는 누가 보내는가 -> chapter8
 - `dispose-on-exit`의 구독 로그 샘플 수 (92)와 값을 실은 사용자 DATA 수 (98)의 차이 -> chapter13
 
@@ -286,7 +286,7 @@ mdds에 적용하면 이렇다. 값을 정한 것은 그대로 따른다. 기본
 
 **알리고 사라지기.** writer는 인스턴스의 수명 변화를 DATA 서브메시지로 알린다 (Sec. 8.3.8.2). inline QoS의 PID_STATUS_INFO에 D (dispose), U (unregister) 비트를 세우고 (Sec. 9.6.4.9), 값 대신 key만 실을 때는 Serialized Key 플래그를 세운다. Lab 4-2의 `DATA([_D])`가 그것이다. 내장 엔드포인트도 같은 방법을 쓴다. writer 정보와 참가자 정보의 `[UD]`는 그 writer와 참가자가 사라진다는 알림이다. reader 쪽에서 인스턴스는 writer가 dispose했으면 NOT_ALIVE_DISPOSED, 살아 있는 writer가 하나도 없음을 reader가 감지했으면 NOT_ALIVE_NO_WRITERS가 된다 (DDS 1.4 Sec. 2.2.2.5.1.3). 구독 로그의 마지막 줄이 두 경우를 가르는 것이 이 규칙이다.
 
-**말없이 사라지기.** 참가자는 자기 lease 기간을 SPDP 공지에 실어 알린다. 상대는 그 참가자의 항목이 lease 기간 넘게 갱신되지 않으면 지우고, 그 참가자의 엔드포인트와 통신하던 자기 엔드포인트를 정리한다 (Sec. 8.5.3.3, 8.5.5.2). 판단에 쓰는 값은 사라진 쪽이 알린 lease다. Lab 4-2에서 Fast DDS가 Cyclone을 정리하기까지 걸린 시간이 Cyclone의 lease 10초와 일치한 것과 맞는다. 규격대로라면 반대로 Fast DDS가 사라질 때 Cyclone은 Fast DDS의 lease 20초를 기다린다 (이 책의 캡처로는 확인하지 않았다). 규격의 문장은 "공지"가 갱신한다고 적지만, Fast DDS 3.6.1은 상대 참가자의 어떤 RTPS 메시지든 받으면 마지막 수신 시각을 갱신하고 그 시각 + lease가 지나면 참가자를 지운다 (소스 `MessageReceiver.cpp`, `PDP.cpp`로 확인). Lab 4-2의 시점이 마지막 공지가 아니라 마지막 패킷 기준인 이유다. mdds가 어느 쪽을 따를지는 chapter9에서 정한다. IGMP Leave는 DDS 메시지가 아니고 구독자의 DDS는 그것을 보지 않는다. DDS가 아는 것은 공지가 끊겼다는 사실뿐이다.
+**말없이 사라지기.** 참가자는 자기 lease 기간을 SPDP 공지에 실어 알린다. 상대는 그 참가자의 항목이 lease 기간 넘게 갱신되지 않으면 지우고, 그 참가자의 엔드포인트와 통신하던 자기 엔드포인트를 정리한다 (Sec. 8.5.3.3, 8.5.5.2). 판단에 쓰는 값은 사라진 쪽이 알린 lease다. Lab 4-2에서 Fast DDS가 Cyclone을 정리하기까지 걸린 시간이 Cyclone의 lease 10초와 일치한 것과 맞는다. 규격대로라면 반대로 Fast DDS가 사라질 때 Cyclone은 Fast DDS의 lease 20초를 기다린다 (이 책의 캡처로는 확인하지 않았다). 규격의 문장은 "공지"가 갱신한다고 적지만, Fast DDS 3.6.1은 상대 참가자의 어떤 RTPS 메시지든 받으면 마지막 수신 시각을 갱신하고 그 시각 + lease가 지나면 참가자를 지운다 (소스 `MessageReceiver.cpp`, `PDP.cpp`로 확인). Lab 4-2의 시점이 마지막 공지가 아니라 마지막 패킷 기준인 이유다. mdds가 규격의 문장과 Fast DDS의 동작 가운데 어느 것을 따를지는 chapter9에서 정한다. IGMP Leave는 DDS 메시지가 아니고 구독자의 DDS는 그것을 보지 않는다. DDS가 아는 것은 공지가 끊겼다는 사실뿐이다.
 
 ## 4. 스스로 확인하기
 

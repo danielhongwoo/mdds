@@ -64,7 +64,7 @@ Ubuntu
 캡처 파일을 분석하는 데만 쓴다. 캡처는 컨테이너 안에서 수행하므로 Wireshark가 네트워크 인터페이스에 접근할 필요는 없다.
 
 - macOS: `brew install --cask wireshark`
-- Ubuntu: 24.04의 기본 패키지는 4.2.2로 버전이 낮다. Wireshark 개발팀이 운영하는 PPA ([ppa:wireshark-dev/stable](https://launchpad.net/~wireshark-dev/+archive/ubuntu/stable))를 추가해 설치한다 (`sudo add-apt-repository ppa:wireshark-dev/stable && sudo apt update && sudo apt install wireshark`). 설치 중에 일반 사용자의 패킷 캡처를 허용할지 묻는데, 이 책에서는 파일만 열므로 어느 쪽을 선택해도 된다.
+- Ubuntu: 24.04의 기본 패키지는 4.2.2로 버전이 낮다. Wireshark 개발팀이 운영하는 PPA ([ppa:wireshark-dev/stable](https://launchpad.net/~wireshark-dev/+archive/ubuntu/stable))를 추가해 설치한다 (`sudo add-apt-repository ppa:wireshark-dev/stable && sudo apt update && sudo apt install wireshark`). 설치 중에 일반 사용자의 패킷 캡처를 허용할지 묻는데, 이 책에서는 파일만 열므로 허용과 거부 가운데 어느 것을 선택해도 된다.
 
 ### 2.4 프로젝트 받기
 
@@ -281,7 +281,7 @@ flowchart LR
 
    </details>
 
-4. 어느 날 캡처를 열었더니 172.28.0.10과 172.28.0.11 사이의 패킷이 보인다. 주소만 보고 어느 쪽이 Cyclone DDS인지 알 수 있는 것은 환경의 어떤 설계 덕분인가? 이 설계가 없다면 다른 날 만든 캡처끼리 비교할 때 무엇이 불편한가?
+4. 어느 날 캡처를 열었더니 172.28.0.10과 172.28.0.11 사이의 패킷이 보인다. 주소만 보고 어느 주소가 Cyclone DDS인지 알 수 있는 것은 환경의 어떤 설계 덕분인가? 이 설계가 없다면 다른 날 만든 캡처끼리 비교할 때 무엇이 불편한가?
 
    <details>
    <summary>해설</summary>

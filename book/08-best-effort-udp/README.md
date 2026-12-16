@@ -516,7 +516,7 @@ accepted 3, lost 0, old 0, not for this reader 0, ignored 0, malformed 0
 ### 4.4 설계 메모
 
 - **왜 reader가 writer를 기억하는가.** StatelessReader는 기억하지 않는 대신 DDS의 순서 요구를 지킬 수 없다 (3.4절). 기억하는 양은 writer당 번호 하나다. 대가는 사라진 writer의 기록이 남는 것이다. `forget_writer`를 부를 근거 (lease 만료, 매칭 해제)는 chapter9와 chapter11에서 생긴다.
-- **왜 GAP을 보내는가.** mdds는 이 부분에서 참조 구현 (best-effort StatelessWriter의 T4)을 그대로 따른다. 상호운용 요구사항은 best-effort writer에게 GAP을 요구하지 않으므로 (3.3절), 두 벤더처럼 보내지 않아도 규격을 지킨다 (6절). best-effort reader는 GAP을 무시해도 되므로 (StatelessReader에는 GAP 전이가 없다) 어느 쪽이든 상호운용에는 문제가 없다. mdds에서 GAP이 나가는 경우는 HistoryCache가 비어 있지 않을 때 로케이터를 늦게 더한 경우뿐이다.
+- **왜 GAP을 보내는가.** mdds는 이 부분에서 참조 구현 (best-effort StatelessWriter의 T4)을 그대로 따른다. 상호운용 요구사항은 best-effort writer에게 GAP을 요구하지 않으므로 (3.3절), 두 벤더처럼 보내지 않아도 규격을 지킨다 (6절). best-effort reader는 GAP을 무시해도 되므로 (StatelessReader에는 GAP 전이가 없다) GAP을 보내든 보내지 않든 상호운용에는 문제가 없다. mdds에서 GAP이 나가는 경우는 HistoryCache가 비어 있지 않을 때 로케이터를 늦게 더한 경우뿐이다.
 - **왜 메시지 하나에 DATA 하나인가.** 메시지 하나에 서브메시지를 여러 개 모으면 헤더와 전송 횟수가 준다 (Sec. 8.4.15.3). 대신 메시지 크기와 지연을 따져야 하고, 그것은 성능을 다루는 chapter15의 몫이다. INFO_TS (source timestamp)도 아직 붙이지 않는다.
 - **왜 participantId를 bind 실패로 찾는가.** 같은 호스트의 다른 참가자가 어떤 번호를 쓰는지 알 다른 방법이 없다. 포트 자체가 운영체제가 관리하는 공유 자원이라, bind의 성공과 실패가 곧 "그 번호가 비었는가"다. 벤더도 비슷하게 하지만 실패했을 때 무엇을 바꾸는지가 다르다 (6절).
 

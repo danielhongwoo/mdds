@@ -153,6 +153,9 @@ const COLLOQUIAL = [
   "바꿔 끼",
 ];
 
+/** 가리키는 대상이 흐린 꼴 (book.md 작성 원칙: 구체적으로). 쪽수 ("206쪽이다")는 뺀다. */
+const VAGUE_REFERENT = /(?<!\d)쪽이다|어느 쪽/;
+
 function checkColloquial(lines: string[], report: Report): void {
   let inFence = false;
   lines.forEach((line, i) => {
@@ -165,6 +168,13 @@ function checkColloquial(lines: string[], report: Report): void {
           message: `말투 "${word}": 동작을 정확히 가리키는 글말로 바꿀 수 있는지 확인 (book.md 언어)`,
         });
       }
+    }
+    const vague = line.match(VAGUE_REFERENT);
+    if (vague) {
+      report.warnings.push({
+        line: i + 1,
+        message: `"${vague[0]}": 가리키는 대상을 이름으로 적을 수 있는지 확인 (book.md 작성 원칙: 구체적으로)`,
+      });
     }
   });
 }

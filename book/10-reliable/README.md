@@ -243,7 +243,7 @@ Lab 10-1의 두 캡처에서 reader는 HEARTBEAT를 받기 전에 ACKNACK을 보
 
 Fast DDS가 보낸 `0/0`은 bitmapBase가 0이다. 3.1절의 조건 (bitmapBase >= 1)을 어기므로 이 ACKNACK은 무효다 (Sec. 8.3.8.1). 규격은 무효인 서브메시지를 받으면 같은 메시지의 나머지도 무효로 보라고 한다 (Sec. 8.3.4.1 규칙 6). Cyclone의 `1/0`은 유효하다. "0까지 받았다", 곧 아무것도 확인하지 않고 아무것도 요청하지 않는다는 뜻이다.
 
-reliable-cyclone-pub에서 Cyclone이 `0/0`에 답하지 않은 것은 bitmapBase 때문이 아니다. 그 ACKNACK들 (33-46)은 Fast DDS reader의 정보 (SEDP DATA(r))가 Cyclone에 도착한 47보다 앞이었고, Cyclone은 모르는 reader의 ACKNACK을 버린다 (6절). 어느 쪽이든 writer는 답할 의무가 없다.
+reliable-cyclone-pub에서 Cyclone이 `0/0`에 답하지 않은 것은 bitmapBase 때문이 아니다. 그 ACKNACK들 (33-46)은 Fast DDS reader의 정보 (SEDP DATA(r))가 Cyclone에 도착한 47보다 앞이었고, Cyclone은 모르는 reader의 ACKNACK을 버린다 (6절). 두 경우 모두 writer는 답할 의무가 없다.
 
 규격 문언대로라면 `0/0`은 버려야 하지만, 그러면 Fast DDS reader가 보내는 첫 ACKNACK이 늘 버려지고 같은 메시지의 뒤도 함께 버려진다. Cyclone도 이것을 받아들이도록 예외를 두었다 (6절). mdds도 `0/0` 하나만은 `1/0`과 같은 것, 곧 "아무것도 받지 않았고 아무것도 요청하지 않는다"로 읽는다 (4.1절). bitmapBase 0에 비트가 있거나 bitmapBase가 음수인 ACKNACK은 그대로 무효다.
 
@@ -618,7 +618,7 @@ received 100, first Some(1), last Some(100), in order without gaps: true
 캡처에서 본 것 가운데 이 표로 설명되는 것이 있다.
 - best-effort-cyclone-pub에서 Fast DDS가 SEDP의 `ACKNACK 1/1:1` (22)을 받고 DATA(r) (32)를 보내기까지 100 ms가 걸린 것은 Fast DDS SEDP writer의 요청 응답 지연 100 ms와 맞는다. Cyclone은 기다리지 않고 바로 다시 보낸다.
 - best-effort-fastdds-pub에서 Fast DDS의 SEDP writer는 DATA(w) (17)에 HEARTBEAT를 붙이지 않았고, 약 1초 뒤 (47) `HB 1-1`을 보내 그 확인 `2/0` (48)을 받았다. SEDP의 주기 1초와 맞는다.
-- 두 벤더의 시간 값은 규격의 기본값보다 훨씬 짧다. 상호운용은 시간 값에 의존하지 않으므로 어느 쪽이든 통신은 되고, 다른 것은 손실 뒤에 다시 받기까지의 지연이다.
+- 두 벤더의 시간 값은 규격의 기본값보다 훨씬 짧다. 상호운용은 시간 값에 의존하지 않으므로 어느 값으로도 통신은 되고, 다른 것은 손실 뒤에 다시 받기까지의 지연이다.
 
 ## 7. 스스로 확인하기
 

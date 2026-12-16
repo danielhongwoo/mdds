@@ -190,7 +190,7 @@ qos-mismatch.sub.log:on_requested_incompatible_qos() topic: 'Square'  type: 'Sha
 
 - 매칭되지 않은 reader에게 writer가 HEARTBEAT를 보내지 않는 이유, writer가 HEARTBEAT를 보내는 상대의 목록 -> chapter10, 11
 - `incompatible_qos` 상태 (IncompatibleQosStatus)를 API에서 어떻게 읽는지, Listener와 WaitSet -> chapter14
-- 파티션과 QoS가 동시에 어긋났을 때 어느 쪽을 먼저 보고하는가 (규격이 정하지 않았고 두 벤더가 다르다. 6절) -> chapter11
+- 파티션과 QoS가 동시에 어긋났을 때 어느 것을 먼저 보고하는가 (규격이 정하지 않았고 두 벤더가 다르다. 6절) -> chapter11
 
 ## 3. 규격 읽기
 
@@ -198,7 +198,7 @@ qos-mismatch.sub.log:on_requested_incompatible_qos() topic: 'Square'  type: 'Sha
 
 DCPS의 엔티티는 계층을 이룬다 (DDS 1.4 Sec. 2.2.1.2.2, [용어 정리](../glossary.md#모델)). DomainParticipant가 Publisher, Subscriber, Topic을 만들고, Publisher가 DataWriter를, Subscriber가 DataReader를 만든다. DataWriter와 DataReader는 Topic 하나에 묶인다. 모든 엔티티는 QoS, Listener (상태 변화를 받는 콜백), StatusCondition (응용 프로그램이 상태 (status) 변화를 기다릴 때 쓰는 객체. condition의 한 종류다)을 갖는 같은 패턴이다. Lab 5-2의 로그 줄은 shape_main이 DomainParticipant에 단 Listener가 출력한 것이다.
 
-와이어에 알려지는 것은 참가자 (SPDP)와 DataWriter / DataReader (SEDP)다 (chapter3의 내장 엔드포인트). 규격은 writer 정보의 내용을 PublicationBuiltinTopicData, reader 정보의 내용을 SubscriptionBuiltinTopicData라고 부른다 (Publication이 writer 쪽, Subscription이 reader 쪽이다). Publisher와 Subscriber는 알려지지 않는다. 그 대신 그 QoS 가운데 매칭에 필요한 것 (PARTITION, PRESENTATION, GROUP_DATA)은 소속 writer와 reader의 정보에 PID로 실린다 (RTPS 2.5 표 9.19). Lab 5-2에서 reader의 `-p A`가 `PID_PARTITION`으로 실린 것이 그 예다.
+와이어에 알려지는 것은 참가자 (SPDP)와 DataWriter / DataReader (SEDP)다 (chapter3의 내장 엔드포인트). 규격은 writer 정보의 내용을 PublicationBuiltinTopicData, reader 정보의 내용을 SubscriptionBuiltinTopicData라고 부른다 (Publication은 writer를, Subscription은 reader를 가리킨다). Publisher와 Subscriber는 알려지지 않는다. 그 대신 그 QoS 가운데 매칭에 필요한 것 (PARTITION, PRESENTATION, GROUP_DATA)은 소속 writer와 reader의 정보에 PID로 실린다 (RTPS 2.5 표 9.19). Lab 5-2에서 reader의 `-p A`가 `PID_PARTITION`으로 실린 것이 그 예다.
 
 Topic의 QoS는 writer와 reader에 자동으로 적용되지 않는다. 응용 프로그램이 Topic의 QoS를 복사해 쓰는 편의 연산이 따로 있다 (DDS 1.4 Sec. 2.2.2.4.1.17). 3.4절 표의 "적용 엔티티"에 Topic이 있는 정책은 Topic도 그 정책을 가질 수 있다는 뜻이다. 샘플에 붙는 상태 ([SampleInfo](../glossary.md#기본-개념))는 chapter13에서 다룬다.
 
@@ -227,7 +227,7 @@ QoS는 reader가 요구 (requested)하고 writer가 제공 (offered)한다. DDS 
 PARTITION은 Publisher / Subscriber의 QoS로, 문자열 목록이다. writer와 reader는 토픽이 같아도 공통 파티션이 있어야 통신한다 (DDS 1.4 Sec. 2.2.3.13). 규칙은 RxO와 다르다.
 - 표의 RxO 열은 "No"다. 호환 조건이 아니라 별도의 매칭 조건이다. 그래서 불일치는 "incompatible QoS"가 아니고, Listener도 호출되지 않으며 condition (3.1절의 StatusCondition)도 바뀌지 않는다. Lab 5-2의 두 번째 캡처에서 로그에 아무것도 없었던 이유다.
 - 빈 목록은 빈 문자열 `""` 하나와 같다 (기본값). 그래서 파티션을 주지 않은 writer (`[""]`)와 `-p A`인 reader (`["A"]`)는 일치하지 않는다.
-- 이름은 POSIX fnmatch (셸이 `*.txt` 같은 파일 이름 패턴을 맞출 때 쓰는 규칙을 정한 POSIX 함수)의 와일드카드를 가질 수 있다. `*`는 0개 이상의 문자, `?`는 정확히 한 문자와 맞고, `[...]`는 괄호 안의 문자 하나와 맞는다. 어느 쪽의 이름이든 패턴이 될 수 있다 (`"A*"`와 `"AB"`는 일치). 다만 두 이름이 모두 와일드카드를 포함하면 그 쌍은 일치하지 않는다 (`"A*"`와 `"A*"`는 불일치). 비교는 목록 단위가 아니라 이름 쌍 단위다. 한 쌍이라도 일치하면 된다.
+- 이름은 POSIX fnmatch (셸이 `*.txt` 같은 파일 이름 패턴을 맞출 때 쓰는 규칙을 정한 POSIX 함수)의 와일드카드를 가질 수 있다. `*`는 0개 이상의 문자, `?`는 정확히 한 문자와 맞고, `[...]`는 괄호 안의 문자 하나와 맞는다. 두 이름 가운데 어느 것이든 패턴이 될 수 있다 (`"A*"`와 `"AB"`는 일치). 다만 두 이름이 모두 와일드카드를 포함하면 그 쌍은 일치하지 않는다 (`"A*"`와 `"A*"`는 불일치). 비교는 목록 단위가 아니라 이름 쌍 단위다. 한 쌍이라도 일치하면 된다.
 - 바꿀 수 있는 정책이다. 바꾸면 매칭이 새로 생기거나 끊긴다.
 
 ### 3.4 QoS 정책 지도
@@ -554,7 +554,7 @@ fn capture_qos_mismatch_reports_reliability() {
 
 근거: Fast DDS `src/cpp/rtps/builtin/discovery/endpoint/EDP.cpp`의 `EDP::valid_matching`, Cyclone `src/core/ddsi/src/ddsi_qosmatch.c`의 `ddsi_qos_match_mask_p`와 `src/core/ddsi/src/ddsi_discovery_endpoint.c` (없는 PID를 엔티티별 기본값으로 채운다).
 
-mdds에 적용하면 이렇다. 두 벤더 모두 kind를 숫자 순서로 비교하고 없는 PID를 엔티티별 기본값으로 채우므로, 3.2절의 규칙과 `Default`는 두 벤더와 같다. 다른 것은 네 가지다. Fast DDS는 mdds가 불일치로 판정한 쌍 (PRESENTATION 등이 어긋난 쌍)을 매칭할 수 있다. 파티션과 QoS가 동시에 어긋나면 Fast DDS는 incompatible을 보고하고 Cyclone은 보고하지 않는다. 둘 이상 어긋나면 로그에 찍히는 정책 번호가 벤더마다 다를 수 있다. 두 이름이 모두 와일드카드일 때 Fast DDS는 규격과 달리 일치할 수 있다 (Linux에서는 fnmatch를 양방향으로 적용하고 이 경우를 막지 않는다. Cyclone은 `*`와 `?`만 와일드카드로 보고 이 경우를 불일치로 본다). 어느 쪽에 맞출지는 chapter11에서 정한다.
+mdds에 적용하면 이렇다. 두 벤더 모두 kind를 숫자 순서로 비교하고 없는 PID를 엔티티별 기본값으로 채우므로, 3.2절의 규칙과 `Default`는 두 벤더와 같다. 다른 것은 네 가지다. Fast DDS는 mdds가 불일치로 판정한 쌍 (PRESENTATION 등이 어긋난 쌍)을 매칭할 수 있다. 파티션과 QoS가 동시에 어긋나면 Fast DDS는 incompatible을 보고하고 Cyclone은 보고하지 않는다. 둘 이상 어긋나면 로그에 찍히는 정책 번호가 벤더마다 다를 수 있다. 두 이름이 모두 와일드카드일 때 Fast DDS는 규격과 달리 일치할 수 있다 (Linux에서는 fnmatch를 양방향으로 적용하고 이 경우를 막지 않는다. Cyclone은 `*`와 `?`만 와일드카드로 보고 이 경우를 불일치로 본다). 어느 벤더에 맞출지는 chapter11에서 정한다.
 
 ## 7. 스스로 확인하기
 
@@ -592,7 +592,7 @@ mdds에 적용하면 이렇다. 두 벤더 모두 kind를 숫자 순서로 비�
    <details>
    <summary>해설</summary>
 
-   `[Durability, Deadline]` (번호 2, 4). DURABILITY는 offered (VOLATILE) < requested (TRANSIENT_LOCAL)라 불일치이고, DEADLINE은 offered (1초) > requested (500 ms)라 불일치다. 로그는 벤더마다 다를 수 있다. Fast DDS는 둘 다 마스크에 모으고, Cyclone은 검사 순서상 먼저 만나는 DURABILITY 하나만 돌려준다 (6절). 규격은 어느 쪽을 "마지막 정책"으로 보고할지 정하지 않았다.
+   `[Durability, Deadline]` (번호 2, 4). DURABILITY는 offered (VOLATILE) < requested (TRANSIENT_LOCAL)라 불일치이고, DEADLINE은 offered (1초) > requested (500 ms)라 불일치다. 로그는 벤더마다 다를 수 있다. Fast DDS는 둘 다 마스크에 모으고, Cyclone은 검사 순서상 먼저 만나는 DURABILITY 하나만 돌려준다 (6절). 규격은 어긋난 정책 가운데 어느 것을 "마지막 정책"으로 보고할지 정하지 않았다.
 
    </details>
 
