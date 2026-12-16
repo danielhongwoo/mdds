@@ -12,11 +12,11 @@ UDP는 데이터그램을 잃을 수 있고, 같은 것을 두 번 줄 수 있�
 
 빠지면 안 되는 데이터도 있다. 명령, 설정, 상태 변화가 그렇고, DDS 자신의 디스커버리가 그렇다. SEDP (chapter11)는 writer와 reader의 정보를 reliable로 주고받는다 (RTPS 2.5 Sec. 8.5.4.2). 정보 하나를 잃으면 그 엔드포인트와는 매칭되지 않기 때문이다. 그래서 디스커버리를 끝내려면 이 chapter가 먼저 있어야 한다.
 
-reliable은 공짜가 아니다.
+reliable에는 비용이 따른다.
 - writer는 매칭된 reader마다, reader는 매칭된 writer마다 상태를 기억한다 (3.3절, 3.4절).
 - writer는 모든 reader가 받았다고 확인할 때까지 샘플을 지우지 못한다. 확인하지 않는 reader가 하나 있으면 그만큼 메모리를 붙잡는다.
 - HEARTBEAT와 ACKNACK이 오가는 만큼 트래픽이 는다. Lab 10-1의 캡처에서는 사용자 DATA 89개에 HEARTBEAT 90개, ACKNACK 94개가 따라왔다.
-- 샘플을 잃으면 다시 받을 때까지 그 뒤의 샘플도 응용에 전달되지 않는다. 순서를 지키기 때문이다.
+- 샘플을 잃으면 다시 받을 때까지 그 뒤의 샘플도 응용 프로그램에 전달되지 않는다. 순서를 지키기 때문이다.
 
 TCP도 데이터그램 손실을 다시 보내 메우는 프로토콜이다. 구조의 차이만 적는다. TCP는 연결 하나에 바이트 스트림 하나이고, 받는 쪽이 받은 바이트의 위치를 알린다. RTPS의 reliable은 샘플 번호 단위이고, writer 하나가 같은 메시지를 여러 reader에게 (멀티캐스트로도) 보내며, writer가 "이 번호는 보내지 않는다"고 알릴 수 있다 (GAP, 3.1절). 마지막 것이 있어서 writer가 오래된 샘플을 지워도 (HISTORY KEEP_LAST, chapter13) reader가 영원히 기다리지 않는다. TCP 위의 DDS 전송은 chapter20에서 다룬다.
 
@@ -501,7 +501,7 @@ Lab 10-4를 마친 `my-code/`다. mdds 컨테이너 `mdds1`, `mdds2` (chapter8 4
 
 1. `crates/mdds/src/participant.rs`에 reliable 엔드포인트를 더한다.
    - `create_reliable_writer`, `create_reliable_reader`: `StatefulWriter`와 그 HistoryCache (chapter8의 `HistoryCache`), `StatefulReader`와 전달된 change의 큐를 둔다.
-   - `match_remote_reader`, `match_remote_writer` (와 `unmatch_*`): SEDP 대신 응용이 상대의 GUID와 로케이터를 넣는다.
+   - `match_remote_reader`, `match_remote_writer` (와 `unmatch_*`): SEDP 대신 응용 프로그램이 상대의 GUID와 로케이터를 넣는다.
    - `write_reliable`: `to_payload`, `new_change`, `add_change` 뒤 바로 처리한다. `take_reliable`: 전달된 change를 `from_payload`로 꺼내고, 없으면 기다린다. `unacked_changes`: 아직 확인받지 못한 change의 수.
    - 받은 메시지는 `Receiver`로 읽으며 ACKNACK을 writer에, DATA, HEARTBEAT, GAP을 reader에 넘긴다. 내장 writer의 DATA는 넘기지 않는다 (chapter9). 어느 엔드포인트든 `Ignored::Invalid`를 돌려주면 그 메시지의 나머지를 버린다 (3.8절).
    - chapter9의 `process_pending`이 SPDP 다음에 writer와 reader의 `next_deadline()`을 보고, 지났으면 `poll(now)`해 `Transmit::to_message`의 바이트를 `locators`로 보낸다. 그 뒤 모든 reader가 확인한 change를 HistoryCache에서 지운다 (KEEP_ALL에 해당. HISTORY는 chapter13). 기다릴 때는 SPDP와 reliable 엔드포인트의 다음 할 일 가운데 이른 시각까지 기다린다.
@@ -618,7 +618,7 @@ received 100, first Some(1), last Some(100), in order without gaps: true
 캡처에서 본 것 가운데 이 표로 설명되는 것이 있다.
 - best-effort-cyclone-pub에서 Fast DDS가 SEDP의 `ACKNACK 1/1:1` (22)을 받고 DATA(r) (32)를 보내기까지 100 ms가 걸린 것은 Fast DDS SEDP writer의 요청 응답 지연 100 ms와 맞는다. Cyclone은 기다리지 않고 바로 다시 보낸다.
 - best-effort-fastdds-pub에서 Fast DDS의 SEDP writer는 DATA(w) (17)에 HEARTBEAT를 붙이지 않았고, 약 1초 뒤 (47) `HB 1-1`을 보내 그 확인 `2/0` (48)을 받았다. SEDP의 주기 1초와 맞는다.
-- 두 벤더의 시간 값은 규격의 기본값보다 훨씬 짧다. 상호운용은 시간 값에 기대지 않으므로 어느 쪽이든 통신은 되고, 다른 것은 손실 뒤에 다시 받기까지의 지연이다.
+- 두 벤더의 시간 값은 규격의 기본값보다 훨씬 짧다. 상호운용은 시간 값에 의존하지 않으므로 어느 쪽이든 통신은 되고, 다른 것은 손실 뒤에 다시 받기까지의 지연이다.
 
 ## 7. 스스로 확인하기
 
@@ -665,7 +665,7 @@ received 100, first Some(1), last Some(100), in order without gaps: true
    <details>
    <summary>해설</summary>
 
-   얻는 것은 응답을 모을 시간이다. reader 여럿이 같은 HEARTBEAT에 답하거나 같은 샘플을 요청할 때 writer가 조금 기다리면 한 번의 재전송 (멀티캐스트라면 메시지 하나)으로 여러 요청에 답할 수 있고, ACKNACK이 한꺼번에 몰리는 것 (message storm)을 줄인다. 잃는 것은 손실 뒤의 지연이다. 샘플 하나를 잃으면 그 뒤의 샘플도 전달되지 않으므로 (3.4절), 두 지연을 합친 시간 (규격 기본값이면 0.7초 넘게)만큼 응용이 기다린다. reader가 하나뿐이고 지연이 중요하면 짧게, reader가 많고 대역폭이 귀하면 길게 잡는다. 규격이 이 값을 사용자가 바꿀 수 있게 하라고 요구하는 이유다 (Sec. 8.4.2.1).
+   얻는 것은 응답을 모을 시간이다. reader 여럿이 같은 HEARTBEAT에 답하거나 같은 샘플을 요청할 때 writer가 조금 기다리면 한 번의 재전송 (멀티캐스트라면 메시지 하나)으로 여러 요청에 답할 수 있고, ACKNACK이 한꺼번에 몰리는 것 (message storm)을 줄인다. 잃는 것은 손실 뒤의 지연이다. 샘플 하나를 잃으면 그 뒤의 샘플도 전달되지 않으므로 (3.4절), 두 지연을 합친 시간 (규격 기본값이면 0.7초 넘게)만큼 응용 프로그램이 기다린다. reader가 하나뿐이고 지연이 중요하면 짧게, reader가 많고 대역폭이 귀하면 길게 잡는다. 규격이 이 값을 사용자가 바꿀 수 있게 하라고 요구하는 이유다 (Sec. 8.4.2.1).
 
    </details>
 

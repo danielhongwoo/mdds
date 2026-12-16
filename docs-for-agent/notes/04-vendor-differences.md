@@ -25,7 +25,7 @@
 | 교재 chapter | [book/](../../book/README.md) 4 |
 
 ## 틀
-관찰 chapter의 틀 ([book.md](../conventions/book.md#chapter))에서 4, 5, 6을 뺐다. 중심 개념은 "규격이 값을 정한 것인가, 기본값만 준 것인가, 벤더에게 비워 둔 영역인가, 규격에 없는 것인가"다 (chapter0 6의 약속: 해야 한다와 해도 된다를 구분한다).
+관찰 chapter의 틀 ([book.md](../conventions/book.md#chapter))에서 4, 5, 6을 뺐다. 중심 개념은 "규격이 값을 정한 것인가, 기본값만 준 것인가, 벤더에게 비워 둔 영역인가, 규격에 없는 것인가"다 (chapter0 8의 약속: 해야 한다와 해도 된다를 구분한다).
 1. 왜 필요한가: 상호운용은 규격의 최소 요구만 같으면 되고 나머지는 구현이 고른다. mdds를 만들 때 "어느 벤더를 따라야 하나"가 아니라 "규격이 정한 것인가"를 묻는다. 뒤 chapter에서 풀 네 문제 (정상 종료를 알리는 법, 말없이 죽은 참가자를 아는 법, 큰 샘플 나르기, 바이트 표현)를 미리 본다.
 2. 캡처에서 보기: Lab 4-1 두 벤더의 차이 (`reliable-fastdds-pub`과 `reliable-cyclone-pub`), Lab 4-2 사라지는 두 방법 (`dispose-on-exit` 읽기와 SIGKILL을 손으로 하는 `my-lease-expiry`, 참고 `lease-expiry`), Lab 4-3 큰 샘플 (`large-sample`), Lab 4-4 XCDR2 (`xcdr2`). lab마다 프레임 번호는 표지 표에만 두고, 캡처 README의 질문은 "이 chapter에서 답하지 않는 것"으로 둔다.
 3. 규격 읽기: 3.1 규격이 정하는 것과 구현에 맡기는 것 (8.4.2의 범위, 8.4.2.1의 조정 가능한 시간과 벤더 확장, 9.6.2.3 / 9.6.2.4의 포트와 멀티캐스트 의무, 8.5.3.2 주기 < lease, 표 9.19의 lease 기본값, 8.3.6.3 버전, 8.3.4.1과 표 9.6의 벤더 영역), 3.2 사라지는 두 방법 (STATUS_INFO의 D / U, DDS 1.4의 인스턴스 상태, lease 만료)

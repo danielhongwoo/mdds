@@ -103,6 +103,12 @@ const BANNED: {
     outsideQuotes: true,
   },
   {
+    pattern: /응용(?! 계층| 프로그램| 코드)/,
+    message:
+      '"응용"만 쓰지 않는다: 프로그램은 "응용 프로그램", 미들웨어와 견주는 층은 "응용 계층" (markdown.md 응용 표기)',
+    scope: () => true,
+  },
+  {
     pattern: /\/Users\/|~\/work\//,
     message: '특정 OS나 개인의 경로 대신 "프로젝트 디렉터리"',
     scope: (rel) => rel.startsWith("book/"),
@@ -134,9 +140,17 @@ const COLLOQUIAL = [
   "뜨자마자",
   "돈다",
   "돌고 있",
-  "죽는다", "죽거나", "죽어도",
+  "죽는다", "죽거나", "죽어도", "죽으면", "죽은 ",
   "켜고",
   "켜 두",
+  "들고 있",
+  "기대는", "기댄", "기대면", "기대지",
+  "터지",
+  "공짜",
+  "게다가",
+  "아무 때나",
+  "결론 냈",
+  "바꿔 끼",
 ];
 
 function checkColloquial(lines: string[], report: Report): void {
@@ -148,7 +162,7 @@ function checkColloquial(lines: string[], report: Report): void {
       if (line.includes(word)) {
         report.warnings.push({
           line: i + 1,
-          message: `말투 "${word}": "실행한다", "시작한다" 같은 글말로 바꿀 수 있는지 확인`,
+          message: `말투 "${word}": 동작을 정확히 가리키는 글말로 바꿀 수 있는지 확인 (book.md 언어)`,
         });
       }
     }

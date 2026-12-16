@@ -14,7 +14,7 @@ chapter8의 두 mdds 프로세스는 서로의 주소를 직접 적어야 통신
 
 RTPS는 참가자를 찾는 일 (SPDP)과 그 참가자의 writer와 reader를 알아내는 일 (SEDP)을 나눈다 (RTPS 2.5 Sec. 8.5.1). 이 chapter는 앞의 것만 한다. SPDP로 찾은 참가자와 SEDP를 잇는 것은 chapter11이다.
 
-비용도 적어 둔다. SPDP는 아무도 듣지 않아도 주기적으로 보낸다. chapter3의 reliable-cyclone-pub 캡처에서 SPDP는 RTPS 바이트의 약 37%를 차지했다 (RTPS 전체 55,760바이트 가운데 20,796바이트. [캡처 README](../../captures/cyclone-fastdds/README.md#묶음별-수)의 표이고, 자기 멀티캐스트의 복사본이 포함된 수다). 모든 참가자가 모든 참가자에게 알리므로 참가자가 늘면 주고받는 양이 빨리 늘고, 규격도 SPDP와 SEDP를 소~중규모 네트워크용이라고 적는다 (RTPS 2.5 Sec. 8.5.1). 멀티캐스트를 쓸 수 없는 네트워크에서는 기본 동작만으로 서로를 찾지 못한다. 이런 경우의 대안 (정적 설정, 디스커버리 서버)은 chapter19에서 본다.
+비용도 적어 둔다. SPDP는 아무도 듣지 않아도 주기적으로 보낸다. chapter3의 reliable-cyclone-pub 캡처에서 SPDP는 RTPS 바이트의 약 37%를 차지했다 (RTPS 전체 55,760바이트 가운데 20,796바이트. [캡처 README](../../captures/cyclone-fastdds/README.md#묶음별-수)의 표이고, 자기 멀티캐스트의 복사본이 포함된 수다). 모든 참가자가 모든 참가자에게 알리므로 참가자가 늘면 주고받는 양이 빨리 늘고, 규격도 SPDP와 SEDP를 소~중규모 네트워크용이라고 기술한다 (RTPS 2.5 Sec. 8.5.1). 멀티캐스트를 쓸 수 없는 네트워크에서는 기본 동작만으로 서로를 찾지 못한다. 이런 경우의 대안 (정적 설정, 디스커버리 서버)은 chapter19에서 본다.
 
 ### 1.1 작업 디렉터리
 
@@ -180,7 +180,7 @@ leaseDuration의 타입 Duration_t는 초 (long, 부호 있음)와 2^-32초 단�
 
 chapter5의 `qos::Duration`은 DDS의 의미 (무한대를 변이로 가진 enum)이고, 이 타입은 와이어의 8바이트다. 같은 crate에 둘이 있으므로 와이어 쪽을 `DurationT`로 부르고 둘 사이를 변환한다 (4.1절). 0.5초는 분수 2^31 (0x80000000)이고, 0.1초처럼 2^-32의 배수가 아닌 값은 가까운 분수로 근사된다.
 
-규격은 2.4 이전 판이 Duration_t의 표현을 정하지 않았으니, 받을 때 벤더와 프로토콜 버전을 고려하라고 적는다 (Sec. 9.3.2.3). Lab 9-1의 Fast DDS는 RTPS 2.2를 알렸다. 받은 lease가 정수 초 (분수 0)라 이 캡처로는 어느 표현인지 가릴 수 없다.
+규격은 2.4 이전 판이 Duration_t의 표현을 정하지 않았으니, 받을 때 벤더와 프로토콜 버전을 고려하라고 기술한다 (Sec. 9.3.2.3). Lab 9-1의 Fast DDS는 RTPS 2.2를 알렸다. 받은 lease가 정수 초 (분수 0)라 이 캡처로는 어느 표현인지 가릴 수 없다.
 
 ### 3.4 모르는 PID와 must-understand
 
@@ -196,7 +196,7 @@ PID_DOMAIN_TAG (0x4014)에는 must-understand 비트가 있다. domainTag를 모
 
 ### 3.6 lease와 지우기
 
-**규격이 정한 것.** Table 8.78은 leaseDuration을 "How long a Participant should be considered alive every time an announcement is received from the Participant"라고 정의하고, 이어서 그 기간 안에 다음 공지 (announcement)를 보내지 않으면 사라진 것으로 볼 수 있다고 적는다 (RTPS 2.5 Sec. 8.5.3.2 Table 8.78). reader 쪽은 주기적으로 HistoryCache를 보고 leaseDuration보다 오래 새로 고치지 않은 (not been refreshed) 항목을 지운다 (Sec. 8.5.3.3). 지운 뒤에는 그 참가자와 이은 SEDP 엔드포인트의 짝을 푼다 (Sec. 8.5.5.2. chapter11). 문언대로라면 lease를 새로 고치는 것은 SPDP 공지뿐이다.
+**규격이 정한 것.** Table 8.78은 leaseDuration을 "How long a Participant should be considered alive every time an announcement is received from the Participant"라고 정의하고, 이어서 그 기간 안에 다음 공지 (announcement)를 보내지 않으면 사라진 것으로 볼 수 있다고 기술한다 (RTPS 2.5 Sec. 8.5.3.2 Table 8.78). reader 쪽은 주기적으로 HistoryCache를 보고 leaseDuration보다 오래 새로 고치지 않은 (not been refreshed) 항목을 지운다 (Sec. 8.5.3.3). 지운 뒤에는 그 참가자와 이은 SEDP 엔드포인트의 짝을 푼다 (Sec. 8.5.5.2. chapter11). 문언대로라면 lease를 새로 고치는 것은 SPDP 공지뿐이다.
 
 **두 벤더가 하는 것.** 두 벤더는 그 참가자에게서 온 어떤 메시지든 받으면 새로 고친다. Cyclone DDS (`f2aaccb4`)는 DATA, HEARTBEAT, ACKNACK, GAP 등을 처리할 때마다 그 참가자의 lease를 갱신하고 (`src/core/ddsi/src/ddsi_receive.c`의 `ddsi_lease_renew` 호출), Fast DDS 3.6.1은 메시지 하나를 다 처리할 때마다 보낸 참가자의 마지막 수신 시각을 갱신해 그 시각 + lease로 만료를 판정한다 (`src/cpp/rtps/messages/MessageReceiver.cpp`의 `processCDRMsg`, `src/cpp/rtps/builtin/discovery/participant/PDP.cpp`의 `check_remote_participant_liveliness`). 이 차이는 [lease-expiry 캡처](../../captures/cyclone-fastdds/README.md#lease-expiry)에서 보인다. Cyclone이 SIGKILL로 강제 종료된 뒤의 시각이다.
 
@@ -442,7 +442,7 @@ Lab 9-3을 마친 `my-code/`다. 벤더 컨테이너 `cyclone`, `fastdds` (chapt
    ```
 2. `crates/mdds/src/participant.rs`의 `Participant`가 `Spdp`를 가진다.
    - 공지 내용: guidPrefix, vendorId `02 48`, 도메인, 메타트래픽 유니캐스트 / 멀티캐스트 로케이터, 사용자 유니캐스트 / 멀티캐스트 로케이터, BuiltinEndpointSet (SPDP의 두 엔드포인트뿐), lease. 설정은 `DiscoveryConfig`로 받는다: lease 10초, 공지 주기 3초, 기본 멀티캐스트 로케이터 말고도 공지를 보낼 유니캐스트 로케이터 `initial_peers` (기본은 없음).
-   - 스레드를 더하지 않는다. `take`, `write`와 새 메서드 `run_for`가 부르는 `process_pending`이 도착한 데이터그램을 처리하고, `next_timeout()`이 지났으면 `handle_timeout`을 부르고, `poll_transmit`의 메시지를 보낸다. 데이터그램을 기다릴 때는 응용이 준 시한과 `next_timeout()` 가운데 이른 시각까지만 기다린다.
+   - 스레드를 더하지 않는다. `take`, `write`와 새 메서드 `run_for`가 부르는 `process_pending`이 도착한 데이터그램을 처리하고, `next_timeout()`이 지났으면 `handle_timeout`을 부르고, `poll_transmit`의 메시지를 보낸다. 데이터그램을 기다릴 때는 응용 프로그램이 준 시한과 `next_timeout()` 가운데 이른 시각까지만 기다린다.
    - 받은 메시지마다 SPDP writer의 DATA를 `handle_data`에 넘기고, 메시지를 보낸 참가자의 lease를 `renew_lease`로 새로 고친다 (3.6절).
    - 목적지 로케이터가 UDPv4가 아니면 건너뛴다. Fast DDS는 기본 유니캐스트 로케이터에 kind 0x13 로케이터도 싣는다 (캡처).
    - 참가자를 버릴 때 (`Drop`) `leave()`가 만든 떠남 DATA를 보낸다.

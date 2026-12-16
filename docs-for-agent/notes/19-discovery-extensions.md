@@ -47,7 +47,7 @@
 | Lab 19-1 | 멀티캐스트 없이 표준 디스커버리 | Cyclone `Discovery/Peers`와 Fast DDS initial peers로 유니캐스트 SPDP -> 통신은 되고, SPDP가 상대 주소로만 감 |
 | Lab 19-2 | 정적 디스커버리 | Fast DDS 두 참가자를 STATIC EDP로 -> 캡처에 SEDP DATA가 없음. 설정에 없는 reader는 매칭되지 않음 |
 | Lab 19-3 | Discovery Server | 서버 하나와 client 둘 -> 디스커버리가 서버를 거침, 멀티캐스트 SPDP가 없음. 같은 구성에 Cyclone 참가자를 더하면 찾지 못함 |
-| Lab 19-4 | 서버가 죽으면 | 통신 중 서버를 멈춤 -> 이미 맺은 통신은 계속, 새 참가자는 못 찾음. backup 서버를 두면 어떻게 되는지 |
+| Lab 19-4 | 서버가 멈추면 | 통신 중 서버를 멈춤 -> 이미 맺은 통신은 계속, 새 참가자는 못 찾음. backup 서버를 두면 어떻게 되는지 |
 
 ## 확인할 것
 - Fast DDS STATIC EDP가 SPDP에 무엇을 싣는지 (static 여부를 알리는 PID나 property), 상대도 STATIC이어야 하는지

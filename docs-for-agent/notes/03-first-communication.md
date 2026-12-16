@@ -27,7 +27,7 @@ Cyclone DDS와 Fast DDS가 처음 통신하는 과정을 캡처하고, Wireshark
 
 ## 틀
 관찰 chapter의 틀 ([book.md](../conventions/book.md#chapter))에서 4, 5, 6을 뺐다. 6 (두 벤더는 어떻게 하는가)은 벤더 소스를 읽는 절이고 이 chapter는 캡처만 본다. 캡처에 보이는 벤더 차이는 chapter4가 맡는다.
-1. 왜 필요한가: chapter0 3.2의 그림 (SPDP -> SEDP -> DATA)을 실제 패킷으로 본다는 것, 끝나면 할 수 있는 것 (캡처의 프레임이 어느 단계인지 Info 열과 필터로 가른다), 이 캡처가 뒤 chapter의 정답 데이터라는 것, 용어 (발행자 / 구독자는 참가자, writer / reader는 그 안의 엔드포인트). shape_main의 옵션 표는 Lab 3-1 준비에, 출력 줄의 뜻 표는 Lab 3-1 기대 결과에 둔다 (쓰이는 자리에 둔다. 옵션 목록 자체는 chapter1)
+1. 왜 필요한가: chapter0 4.2의 그림 (SPDP -> SEDP -> DATA)을 실제 패킷으로 본다는 것, 끝나면 할 수 있는 것 (캡처의 프레임이 어느 단계인지 Info 열과 필터로 가른다), 이 캡처가 뒤 chapter의 정답 데이터라는 것, 용어 (발행자 / 구독자는 참가자, writer / reader는 그 안의 엔드포인트). shape_main의 옵션 표는 Lab 3-1 준비에, 출력 줄의 뜻 표는 Lab 3-1 기대 결과에 둔다 (쓰이는 자리에 둔다. 옵션 목록 자체는 chapter1)
 2. 캡처에서 보기: Lab 3-1 (손으로 첫 통신 캡처), Lab 3-2 (목표에서 다섯 단계와 표지 프레임을 정의하고, 준비 끝에 그림을 두고, 절차에서 표지 프레임을 찾고 내장 엔드포인트 트래픽과 사용자 트래픽을 센다), Lab 3-3 (best-effort 캡처와 비교)
 3. 규격 읽기: 다섯 단계를 규격 절과 읽는 곳에 잇는 색인 표 (8.5.3.1, 8.5.5.1, 8.5.4.1-2, 8.4.2.2-3, 8.5.4.4 표 8.82, 9.6.4.9, 8.5.5.2), 3.1 디스커버리도 같은 프로토콜로 한다 (내장 엔드포인트, entityId 표, SPDP는 best-effort이고 주기적이며 참가자 제거는 lease이고 `DATA(p[UD])`는 구현 선택, SEDP writer는 reliable이고 writer 삭제를 `[UD]`로 알림, 참가자 메시지 writer도 reliable, 유니캐스트 주소는 로케이터로 안다), 3.2 reliable과 best-effort (HEARTBEAT와 ACKNACK의 의무)
 4. 스스로 확인하기: 질문 다섯 개 (best-effort인데 HEARTBEAT / ACKNACK가 있다, 내 데이터만 어떻게 가리나, 구독자만 오래 두면 무엇이 흐르나, 참가자가 하나 늘면 한 번 드는 것과 계속 드는 것은 어떻게 느나, `DATA(w[UD])`와 `DATA(p[UD])` 가운데 규격이 요구하는 것은 무엇이고 없으면 어떻게 아나)
@@ -47,7 +47,7 @@ Cyclone DDS와 Fast DDS가 처음 통신하는 과정을 캡처하고, Wireshark
 
 **결정: 종료 단계의 규격 근거는 writer 정보 삭제 (Sec. 8.5.4.4 표 8.82)와 lease 만료 (Sec. 8.5.5.2)이고, `DATA(p[UD])`는 구현의 선택이라고 적는다.** 왜: 규격에는 참가자 정보를 dispose / unregister하라는 문장이 없다 (원문 검색으로 확인). Fast DDS 사용자 reader의 ACKNACK 네 개 (33, 36, 40, 46)는 bitmapBase가 0이라 (Sec. 9.4.2.6은 1 이상을 요구) 규격이 허용하는 pre-emptive ACKNACK라고 단정하지 않고 chapter10의 질문으로 남긴다.
 
-**결정: "디스커버리가 차지하는 몫"은 비율이 아니라 묶음별 프레임 수와 바이트 수의 표로 보인다.** 비율은 실행 길이 (사용자 데이터는 약 9초, SPDP는 캡처 내내), loopback 복사본, reliable의 ACKNACK, Fast DDS의 60바이트 벤더 전용 서브메시지, frame.len에 든 42바이트 헤더에 따라 달라져서 DDS의 성질처럼 읽히면 안 된다. 표는 한 번 드는 비용 (SEDP)과 계속 드는 비용 (SPDP)을 나누어 보인다. chapter0 3.3의 "적지 않은 몫"을 측정으로 뒷받침하되 일반화하지 않는다.
+**결정: "디스커버리가 차지하는 몫"은 비율이 아니라 묶음별 프레임 수와 바이트 수의 표로 보인다.** 비율은 실행 길이 (사용자 데이터는 약 9초, SPDP는 캡처 내내), loopback 복사본, reliable의 ACKNACK, Fast DDS의 60바이트 벤더 전용 서브메시지, frame.len에 든 42바이트 헤더에 따라 달라져서 DDS의 성질처럼 읽히면 안 된다. 표는 한 번 드는 비용 (SEDP)과 계속 드는 비용 (SPDP)을 나누어 보인다. chapter0 4.3의 "적지 않은 몫"을 측정으로 뒷받침하되 일반화하지 않는다.
 
 ## 작업 순서
 
@@ -69,7 +69,7 @@ Cyclone DDS와 Fast DDS가 처음 통신하는 과정을 캡처하고, Wireshark
 | lab | 제목 | 하는 일 -> 기대 결과 | 쓰는 산출물 |
 |---|---|---|---|
 | Lab 3-1 | 첫 DDS 통신 | 터미널 세 개 (fastdds tcpdump, fastdds_shape -S, cyclone_shape -P)로 손으로 실행 -> 구독 터미널에 matched, 샘플 줄, NOT_ALIVE_NO_WRITERS, Done.이 차례로 찍히고 `my-reliable-cyclone-pub.pcap`이 생김 | 벤더 컨테이너의 shape_main. 참고 캡처를 만든 방법으로 `docker/capture-shape-scenario.ts`를 링크 |
-| Lab 3-2 | 캡처에서 RTPS 메시지 찾기 | 참고 캡처를 Wireshark 필터 `rtps`와 entityId 필터로 봄 -> 다섯 단계 (구독자 혼자, 서로 찾기, 엔드포인트 교환, 사용자 데이터, 종료)을 프레임 번호로 찾음. 내장 엔드포인트 트래픽 (SPDP, SEDP, 참가자 메시지)과 사용자 트래픽을 프레임 수와 바이트로 셈 (chapter0 3.3 "대가"를 직접 확인) | `captures/cyclone-fastdds/reliable-cyclone-pub.*` |
+| Lab 3-2 | 캡처에서 RTPS 메시지 찾기 | 참고 캡처를 Wireshark 필터 `rtps`와 entityId 필터로 봄 -> 다섯 단계 (구독자 혼자, 서로 찾기, 엔드포인트 교환, 사용자 데이터, 종료)을 프레임 번호로 찾음. 내장 엔드포인트 트래픽 (SPDP, SEDP, 참가자 메시지)과 사용자 트래픽을 프레임 수와 바이트로 셈 (chapter0 4.3 "대가"를 직접 확인) | `captures/cyclone-fastdds/reliable-cyclone-pub.*` |
 | Lab 3-3 | best-effort와 비교 | `best-effort-cyclone-pub`을 같은 필터로 봄 -> 사용자 트래픽에는 DATA만 있고, HEARTBEAT / ACKNACK는 SEDP와 참가자 메시지 엔드포인트에만 남음 | `best-effort-cyclone-pub.*` |
 
 ## 시나리오 실행 흐름 (`capture-shape-scenario.ts`)

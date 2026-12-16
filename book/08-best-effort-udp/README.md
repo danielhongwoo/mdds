@@ -8,13 +8,13 @@ chapter7에서 RTPS 메시지를 바이트로 읽고 쓰는 코드를 만들었�
 
 ## 1. 왜 필요한가
 
-메시지를 만들 줄 안다고 통신이 되지는 않는다. writer는 샘플마다 번호를 붙이고, 어느 주소로 보낼지 알고, 이미 보낸 것을 다시 보내지 않아야 한다. reader는 받은 DATA가 자기에게 온 것인지 가리고, 같은 것이 두 번 오거나 순서가 바뀌어 와도 응용에 옛 값을 주지 않아야 한다. RTPS 규격은 이것을 행동 모듈 (Behavior Module, RTPS 2.5 Sec. 8.4)로 정한다.
+메시지를 만들 줄 안다고 통신이 되지는 않는다. writer는 샘플마다 번호를 붙이고, 어느 주소로 보낼지 알고, 이미 보낸 것을 다시 보내지 않아야 한다. reader는 받은 DATA가 자기에게 온 것인지 가리고, 같은 것이 두 번 오거나 순서가 바뀌어 와도 응용 프로그램에 옛 값을 주지 않아야 한다. RTPS 규격은 이것을 행동 모듈 (Behavior Module, RTPS 2.5 Sec. 8.4)로 정한다.
 
 행동 모듈이 모든 구현에 요구하는 것은 많지 않다 (Sec. 8.4.2). 나머지는 규격이 "참조 구현" 두 가지 (Stateless, Stateful)로 보여 주고, 실제 구현은 그 사이에서 메모리, 대역폭, 규모를 저울질해 고른다 (Sec. 8.4.3). 이 chapter는 그 가운데 best-effort만 다룬다. writer가 보내기만 하고 reader가 아무것도 답하지 않으므로 상태가 가장 적다.
 
 best-effort는 빠진 샘플을 다시 보내지 않는다. DDS 규격은 이것을 "새 값이 충분히 자주 생겨서 다시 보내거나 확인할 필요가 없는" 경우를 위한 것으로 설명한다 (DDS 1.4 Sec. 2.2.3의 QoS 표, RELIABILITY 행). 센서 값이나 위치처럼 최신 값이 곧 다음 값으로 덮이는 데이터가 그렇다. 대가는 분명하다. 네트워크에서 잃은 샘플은 그대로 없어지고, writer는 그 사실을 모른다. 명령이나 상태 변경처럼 하나도 빠지면 안 되는 데이터에는 reliable (chapter10)이 맞다. 대신 best-effort에도 지켜야 할 것이 하나 있다. 한 writer의 샘플은 쓴 순서대로 reader의 history에 들어가야 하고, reader가 새 값을 본 뒤에 옛 값을 보아서는 안 된다 (DDS 1.4 Sec. 2.2.3.14). 3.4절과 4절의 reader가 이것을 맡는다.
 
-이 chapter에는 상대를 찾는 디스커버리가 없다. writer가 보낼 곳 (로케이터)은 응용이 직접 적는다. 디스커버리가 그것을 대신하는 것은 chapter9 (참가자)와 chapter11 (엔드포인트)이다.
+이 chapter에는 상대를 찾는 디스커버리가 없다. writer가 보낼 곳 (로케이터)은 응용 프로그램이 직접 적는다. 디스커버리가 그것을 대신하는 것은 chapter9 (참가자)와 chapter11 (엔드포인트)이다.
 
 ### 1.1 작업 디렉터리
 
@@ -98,7 +98,7 @@ RTPS 2.5 Sec. 8.4.2는 다른 벤더의 구현끼리 통신하려면 반드시 �
 
 ### 3.2 HistoryCache와 CacheChange
 
-writer와 reader는 모두 HistoryCache를 가진다 (Sec. 8.2.2). writer 쪽에서는 아직 필요한 change (보낼 것, 다시 보낼 것)를, reader 쪽에서는 받았지만 응용이 아직 가져가지 않은 change를 담는다. reader 쪽에는 여러 writer의 change가 섞인다. HistoryCache는 DDS와 RTPS가 만나는 자리다. DDS DataWriter가 `write`하면 RTPS Writer가 change를 만들고 DataWriter가 HistoryCache에 넣는다 (Sec. 8.4.1.1의 예). 무엇을 언제 지울지는 RTPS Writer가 아니라 DataWriter가 HISTORY QoS와 전달 상태를 보고 정한다 (Sec. 8.4.1). 예를 들어 KEEP_LAST, depth 1이면 새 change가 생길 때 앞의 것을 지워도 된다.
+writer와 reader는 모두 HistoryCache를 가진다 (Sec. 8.2.2). writer 쪽에서는 아직 필요한 change (보낼 것, 다시 보낼 것)를, reader 쪽에서는 받았지만 응용 프로그램이 아직 가져가지 않은 change를 담는다. reader 쪽에는 여러 writer의 change가 섞인다. HistoryCache는 DDS와 RTPS가 만나는 자리다. DDS DataWriter가 `write`하면 RTPS Writer가 change를 만들고 DataWriter가 HistoryCache에 넣는다 (Sec. 8.4.1.1의 예). 무엇을 언제 지울지는 RTPS Writer가 아니라 DataWriter가 HISTORY QoS와 전달 상태를 보고 정한다 (Sec. 8.4.1). 예를 들어 KEEP_LAST, depth 1이면 새 change가 생길 때 앞의 것을 지워도 된다.
 
 연산은 다섯 개다: new, add_change, remove_change, get_seq_num_min, get_seq_num_max (Sec. 8.2.2.1 ~ 8.2.2.5). change 하나 (CacheChange, Sec. 8.2.3 Table 8.5)는 종류 (kind), 만든 writer의 GUID, writer가 붙인 번호 (sequenceNumber), 값 (data_value), 인스턴스 (instanceHandle), inline QoS를 가진다. 종류는 ALIVE, ALIVE_FILTERED, NOT_ALIVE_DISPOSED, NOT_ALIVE_UNREGISTERED 넷이다 (Sec. 8.2.1.2 Table 8.2). 이 chapter가 보내고 받는 것은 ALIVE (값이 있는 보통의 샘플)뿐이고, 나머지와 인스턴스는 chapter13에서 다룬다.
 
@@ -118,7 +118,7 @@ best-effort StatelessWriter의 동작은 로케이터마다 상태 둘 (idle, pu
 
 ### 3.4 best-effort reader
 
-Stateless 참조 구현의 reader (StatelessReader)는 어떤 writer도 기억하지 않는다. DATA를 받으면 change를 만들어 HistoryCache에 넣는 것이 전부다 (Sec. 8.4.11.1 T2). 규격은 이 reader의 한계를 직접 적었다. writer마다 받은 가장 큰 번호를 기억하지 않으므로 중복된 change나 순서가 바뀐 change가 응용에 갈 수 있다 (Sec. 8.4.11.1.2). 1절에서 본 DDS의 요구 (새 값 뒤에 옛 값을 보지 않는다)를 이것만으로는 지킬 수 없다.
+Stateless 참조 구현의 reader (StatelessReader)는 어떤 writer도 기억하지 않는다. DATA를 받으면 change를 만들어 HistoryCache에 넣는 것이 전부다 (Sec. 8.4.11.1 T2). 규격은 이 reader의 한계를 직접 적었다. writer마다 받은 가장 큰 번호를 기억하지 않으므로 중복된 change나 순서가 바뀐 change가 응용 프로그램에 갈 수 있다 (Sec. 8.4.11.1.2). 1절에서 본 DDS의 요구 (새 값 뒤에 옛 값을 보지 않는다)를 이것만으로는 지킬 수 없다.
 
 Stateful 참조 구현의 best-effort reader는 writer마다 WriterProxy를 두고, 받은 DATA의 번호가 그 writer에게서 받은 가장 큰 번호보다 클 때만 받는다 (Sec. 8.4.12.1 T2). 더 큰 번호로 건너뛰면 그 사이는 잃은 것으로 기록한다. 이 reader는 디스커버리가 WriterProxy를 만들어 주어야 한다 (T1).
 
@@ -432,7 +432,7 @@ docker compose up -d --force-recreate mdds1 mdds2 mdds3
    | `unicast_message_arrives` | 한 참가자가 보낸 데이터그램이 다른 참가자의 유니캐스트 로케이터에 도착한다 |
 
    테스트는 이 컴퓨터에서 `cargo test`로 실행하고 도메인 201 ~ 204를 쓴다. 같은 컴퓨터에서 실행 중인 다른 DDS 프로그램 (도메인 0)이나 다른 테스트와 포트가 겹치지 않게 하기 위해서다.
-2. `crates/mdds/src/participant.rs`에 `Participant`를 쓴다. 디스커버리 대신 응용이 로케이터를 넣는 최소 API다. 엔티티는 번호 (`WriterHandle`, `ReaderHandle`)로 가리킨다.
+2. `crates/mdds/src/participant.rs`에 `Participant`를 쓴다. 디스커버리 대신 응용 프로그램이 로케이터를 넣는 최소 API다. 엔티티는 번호 (`WriterHandle`, `ReaderHandle`)로 가리킨다.
    - guidPrefix는 vendorId 2바이트 (규격은 앞 2바이트가 vendorId여야 한다고 정한다. Sec. 9.3.1.5), 인터페이스 IPv4 주소 4바이트, 프로세스 ID 4바이트, participantId 2바이트다. 나머지 10바이트를 만드는 방법은 도메인 안에서 겹치지만 않으면 구현이 정한다.
    - 사용자 writer의 entityId는 `00 00 01 02`, reader는 `00 00 01 07`이다. 마지막 바이트는 key가 있는 사용자 writer / reader의 종류다 (Sec. 9.3.1.2 표 9.1. ShapeType에는 key가 있다).
    - `write`는 mdds-cdr의 `to_payload`로 직렬화하고, `new_change`, `add_change`, `produce_messages`, `send` 순서로 부른다. 그 뒤 마지막 change만 HistoryCache에 남긴다 (KEEP_LAST 1에 해당. HISTORY QoS는 chapter13).
@@ -562,7 +562,7 @@ reader의 guidPrefix는 캡처에서 구독자가 보낸 첫 메시지의 헤더
 
 다섯 테스트가 모두 통과한다. Cyclone과 Fast DDS가 보낸 best-effort DATA를 mdds reader가 그대로 받는다. 받는 데 필요한 것은 chapter7의 메시지 해석, Receiver, 그리고 3.4절의 판정뿐이다.
 
-둘째 테스트는 UDP에서 생길 수 있는 중복과 재정렬을 흉내 낸 것이다. 짝의 둘째 (3, 5, ...)는 더 큰 번호를 받은 뒤에 왔으므로 버리고, 같은 데이터그램의 두 번째도 버린다. 응용이 받는 번호는 늘 커지기만 한다. 대신 버린 3, 5, ...는 잃은 것으로 세어진다 (`lost: 1`). best-effort reader가 할 수 있는 것은 여기까지다. 다시 달라고 할 방법은 reliable (chapter10)에만 있다.
+둘째 테스트는 UDP에서 생길 수 있는 중복과 재정렬을 흉내 낸 것이다. 짝의 둘째 (3, 5, ...)는 더 큰 번호를 받은 뒤에 왔으므로 버리고, 같은 데이터그램의 두 번째도 버린다. 응용 프로그램이 받는 번호는 늘 커지기만 한다. 대신 버린 3, 5, ...는 잃은 것으로 세어진다 (`lost: 1`). best-effort reader가 할 수 있는 것은 여기까지다. 다시 달라고 할 방법은 reliable (chapter10)에만 있다.
 
 셋째와 넷째 테스트는 Cyclone이 디스커버리와 사용자 데이터를 같은 포트로 받는다는 점 (Lab 8-1의 52099)을 이용한다. 이 chapter의 reader는 writer를 가리지 않지만, 디스커버리 DATA는 readerId에 내장 reader의 entityId를 적어 오므로 걸러진다. 같은 포트로 사용자 DATA가 readerId UNKNOWN으로 오면 어느 writer의 것이든 받게 된다. 매칭된 writer의 DATA만 받는 것은 chapter11에서 한다.
 
@@ -577,7 +577,7 @@ mdds와 벤더가 실시간으로 샘플을 주고받는 것은 디스커버리 
 | 항목 | Cyclone DDS | Fast DDS | mdds |
 |---|---|---|---|
 | best-effort writer의 HEARTBEAT / GAP | 보내지 않는다. HEARTBEAT 타이머를 reliable writer에만 만든다 (`ddsi_endpoint.c`) | 보내지 않는다. best-effort writer는 StatelessWriter이고, 이 클래스에는 HEARTBEAT와 GAP을 만드는 코드가 없다 | HEARTBEAT는 보내지 않는다. 지운 번호는 참조 구현 (T4)대로 GAP으로 알린다 |
-| best-effort reader의 순서 검사 | proxy writer마다 다음 번호를 기억하고 그보다 작은 번호는 "too old"로 버린다. 더 큰 번호는 건너뛰어 받는다 (`ddsi_radmin.c` `ddsi_reorder_rsample`) | writer마다 마지막으로 응용에 알린 번호를 기억하고 그 이하는 무시한다 (`StatelessReader::process_data_msg`, `thereIsUpperRecordOf`) | writer마다 받은 가장 큰 번호 이하는 `Old` |
+| best-effort reader의 순서 검사 | proxy writer마다 다음 번호를 기억하고 그보다 작은 번호는 "too old"로 버린다. 더 큰 번호는 건너뛰어 받는다 (`ddsi_radmin.c` `ddsi_reorder_rsample`) | writer마다 마지막으로 응용 프로그램에 알린 번호를 기억하고 그 이하는 무시한다 (`StatelessReader::process_data_msg`, `thereIsUpperRecordOf`) | writer마다 받은 가장 큰 번호 이하는 `Old` |
 | 모르는 writer의 DATA | 버린다. proxy writer를 찾지 못하면 처리하지 않는다 (`ddsi_receive.c` `handle_regular`) | 버린다. 매칭된 writer 목록에 없으면 받지 않는다 (`StatelessReader::acceptMsgFrom`) | 받는다 (디스커버리가 없으므로). chapter11에서 매칭된 writer만 받게 한다 |
 | 포트 공식 | 규격과 같은 매개변수와 기본값 (`ddsi_portmapping.c`, 설정 `Discovery/Ports`) | 규격과 같은 매개변수와 기본값 (`PortParameters.hpp`) | 규격과 같다 (`PortMapping::DEFAULT`) |
 | 유니캐스트 포트와 participantId | 설정 `ParticipantIndex`의 기본값 "default"는 모든 인터페이스에서 SPDP 멀티캐스트를 쓰고 peer가 없으면 "none"이 된다. none이면 유니캐스트 포트를 운영체제가 고르는 임의 포트로 연다 (Lab 8-1의 52099). peer를 설정하면 "auto": 0부터 99까지 bind를 시도한다 | participantID는 프로세스 안에서 쓰지 않은 가장 작은 번호다. 다른 프로세스와 포트가 겹쳐 bind가 실패하면 participantID는 그대로 두고 포트만 2씩 올려 다시 시도한다 (기본 100번) | 사용자 유니캐스트 포트를 participantId 0부터 bind해 보고, 성공한 번호를 participantId로 쓴다 (상한 119) |
@@ -590,12 +590,12 @@ mdds와 벤더가 실시간으로 샘플을 주고받는 것은 디스커버리 
 mdds에 적용하면 이렇다.
 - 순서 검사는 세 구현이 같은 방향이다. 셋 가운데 규격의 StatelessReader 그대로 (writer를 기억하지 않음) 만든 것은 없다. 셋 모두 DDS의 순서 요구 (1절)를 지키는 쪽을 골랐다.
 - best-effort writer의 GAP은 셋 가운데 mdds만 보낸다. 참조 구현의 동작이고 요구사항이 아니므로 (3.3절) 두 벤더도 규격을 지킨다. 받는 쪽이 무시해도 되므로 상호운용에는 영향이 없다. 두 벤더가 보내지 않는 이유는 소스에 적혀 있지 않다.
-- Cyclone이 임의 포트를 쓰는 것은 규격 위반이 아니다. 기본과 다른 포트는 SPDP와 SEDP의 로케이터로 알리면 된다 (Sec. 9.6.2.1, 9.6.2.2). 대신 멀티캐스트 없이 상대 호스트의 주소만 알고 찾으려면 (유니캐스트 디스커버리) 포트를 공식으로 짐작할 수 없게 된다. Cyclone의 설정 설명도 none이 "유니캐스트 디스커버리를 불가능하게 한다"고 적고, peer를 설정하면 auto로 바꾼다. chapter4에서 남긴 질문 ("임의 포트를 쓰면 유니캐스트만으로 찾을 수 없게 되는 이유")의 답이 이것이다. 이 방식은 chapter19에서 다시 본다.
+- Cyclone이 임의 포트를 쓰는 것은 규격 위반이 아니다. 기본과 다른 포트는 SPDP와 SEDP의 로케이터로 알리면 된다 (Sec. 9.6.2.1, 9.6.2.2). 대신 멀티캐스트 없이 상대 호스트의 주소만 알고 찾으려면 (유니캐스트 디스커버리) 포트를 공식으로 짐작할 수 없게 된다. Cyclone의 설정 설명도 none이 "유니캐스트 디스커버리를 불가능하게 한다"고 기술하고, peer를 설정하면 auto로 바꾼다. chapter4에서 남긴 질문 ("임의 포트를 쓰면 유니캐스트만으로 찾을 수 없게 되는 이유")의 답이 이것이다. 이 방식은 chapter19에서 다시 본다.
 - Fast DDS는 participantID와 실제 포트가 어긋날 수 있다. 같은 호스트의 두 번째 프로세스도 participantID 0을 갖고 포트만 7412 / 7413으로 옮긴다는 것이 소스를 읽은 결과다 (실행으로는 확인하지 않았다). mdds는 participantId를 포트에서 정하므로 둘이 늘 맞는다.
 
 같은 호스트에서 여러 참가자가 7400 (또는 7401)을 함께 쓸 수 있는가 (캡처 README의 질문)? 세 구현 모두 멀티캐스트 소켓에 재사용 옵션을 걸어 함께 쓴다. Lab 8-3의 5단계가 mdds로 이것을 보였다.
 
-lease-expiry 캡처에서 SIGKILL로 끝난 Cyclone 컨테이너가 IGMP leave를 보낸 것 (프레임 272, 273. 캡처 README의 질문)은 Linux 커널이 한 일이다. 프로세스가 끝나면 커널이 그 프로세스의 파일을 닫고, IPv4 소켓을 닫을 때 그 소켓이 가입한 그룹에서 탈퇴시킨다 (Linux v6.12 `net/ipv4/af_inet.c`의 `inet_release`가 `ip_mc_drop_socket`을 부른다. 주석은 "응용이 끝나기 전에 그룹을 떠나는 것을 잊기 때문"이라고 적었다). 같은 그룹에 가입한 소켓이 그 인터페이스에 더 남아 있지 않을 때만 IGMP 보고가 나간다 (`net/ipv4/igmp.c`의 `__ip_mc_dec_group`). 그래서 프로세스가 정상 종료하든 강제 종료되든 leave는 나간다. 같은 컨테이너에 같은 그룹에 가입한 참가자가 하나 더 있었다면 나가지 않았을 것이다.
+lease-expiry 캡처에서 SIGKILL로 끝난 Cyclone 컨테이너가 IGMP leave를 보낸 것 (프레임 272, 273. 캡처 README의 질문)은 Linux 커널이 한 일이다. 프로세스가 끝나면 커널이 그 프로세스의 파일을 닫고, IPv4 소켓을 닫을 때 그 소켓이 가입한 그룹에서 탈퇴시킨다 (Linux v6.12 `net/ipv4/af_inet.c`의 `inet_release`가 `ip_mc_drop_socket`을 부른다. 주석은 "응용 프로그램이 끝나기 전에 그룹을 떠나는 것을 잊기 때문"이라고 적었다). 같은 그룹에 가입한 소켓이 그 인터페이스에 더 남아 있지 않을 때만 IGMP 보고가 나간다 (`net/ipv4/igmp.c`의 `__ip_mc_dec_group`). 그래서 프로세스가 정상 종료하든 강제 종료되든 leave는 나간다. 같은 컨테이너에 같은 그룹에 가입한 참가자가 하나 더 있었다면 나가지 않았을 것이다.
 
 ## 7. 스스로 확인하기
 
@@ -610,12 +610,12 @@ lease-expiry 캡처에서 SIGKILL로 끝난 Cyclone 컨테이너가 IGMP leave�
 
    </details>
 
-2. writer가 seq 1 ~ 10을 보냈는데 네트워크에서 4와 7이 사라지고 9가 6보다 먼저 도착했다. mdds reader가 응용에 주는 번호와 `lost`의 합은 얼마인가?
+2. writer가 seq 1 ~ 10을 보냈는데 네트워크에서 4와 7이 사라지고 9가 6보다 먼저 도착했다. mdds reader가 응용 프로그램에 주는 번호와 `lost`의 합은 얼마인가?
 
    <details>
    <summary>해설</summary>
 
-   도착 순서가 1, 2, 3, 5, 9, 6, 8, 10이라고 하자. 1, 2, 3을 받고, 5는 `lost: 1` (4), 9는 `lost: 3` (6, 7, 8), 그 뒤의 6과 8은 9보다 작아 `Old`로 버리고, 10은 `lost: 0`이다. 응용이 받는 번호는 1, 2, 3, 5, 9, 10이고 `lost`의 합은 4다. 실제로 사라진 것은 4와 7뿐인데 6과 8도 잃은 것으로 세어진다. 순서를 지키려면 늦게 온 것을 버려야 하기 때문이다 (DDS 1.4 Sec. 2.2.3.14). 순서와 완전성을 모두 원하면 reliable reader가 6과 8을 기다렸다가 4와 7을 다시 받아 순서대로 넘겨야 한다 (chapter10).
+   도착 순서가 1, 2, 3, 5, 9, 6, 8, 10이라고 하자. 1, 2, 3을 받고, 5는 `lost: 1` (4), 9는 `lost: 3` (6, 7, 8), 그 뒤의 6과 8은 9보다 작아 `Old`로 버리고, 10은 `lost: 0`이다. 응용 프로그램이 받는 번호는 1, 2, 3, 5, 9, 10이고 `lost`의 합은 4다. 실제로 사라진 것은 4와 7뿐인데 6과 8도 잃은 것으로 세어진다. 순서를 지키려면 늦게 온 것을 버려야 하기 때문이다 (DDS 1.4 Sec. 2.2.3.14). 순서와 완전성을 모두 원하면 reliable reader가 6과 8을 기다렸다가 4와 7을 다시 받아 순서대로 넘겨야 한다 (chapter10).
 
    </details>
 

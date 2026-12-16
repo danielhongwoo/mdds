@@ -157,7 +157,7 @@ CDR의 원본은 CORBA 규격이다 (CORBA 3.3 Part 2 Sec. 9.3). DDS-XTypes가 �
 
 크기가 n바이트인 원시 값은 오프셋이 n의 배수인 곳에서 시작한다. n은 1, 2, 4, 8이다. 그 앞에 필요한 만큼만 [틈](../glossary.md#직렬화) (alignment gap)을 둔다 (CORBA 3.3 Part 2 Sec. 9.3.1.1, Table 9.1). CPU가 정렬된 주소에서 값을 바로 읽게 하려는 규칙이고, 구성 타입 (struct, sequence, array)은 자기 정렬이 없다. 안에 든 원시 값의 정렬만 따른다 (Sec. 9.3.2.1). 그래서 struct 안의 struct는 바깥 멤버와 같은 줄에 그대로 이어지고, sequence의 원소도 하나씩 자기 정렬을 따른다.
 
-오프셋을 어디서부터 세는가가 중요하다. RTPS 2.5 Sec. 10.2는 캡슐화 헤더 4바이트 뒤에서 CDR 스트림이 논리적으로 다시 시작하며 처음에 틈이 없어야 한다고 적었고, 각주에서 2.4 이전 판은 이 위치가 분명하지 않았다고 밝힌다. DDS-XTypes 1.3의 직렬화 규칙 (Sec. 7.4.3.5.3 규칙 (1))은 기준점을 식별자와 options 사이에서 0으로 두는 것으로 읽혀 어느 읽기로도 헤더 뒤가 되지 않는데, 이 책은 이것을 표기 문제로 보고 [추정] RTPS 2.5를 따른다. 두 벤더도 헤더 뒤에서 센다 (6절). Lab 6-1의 세 프레임은 8바이트 값이 없어 어느 쪽으로 세어도 같은 바이트가 나온다. 차이는 8바이트로 정렬하는 값 (int64, uint64, float64, float128)이 있는 타입에서 난다.
+오프셋을 어디서부터 세는가가 중요하다. RTPS 2.5 Sec. 10.2는 캡슐화 헤더 4바이트 뒤에서 CDR 스트림이 논리적으로 다시 시작하며 처음에 틈이 없어야 한다고 기술했고, 각주에서 2.4 이전 판은 이 위치가 분명하지 않았다고 밝힌다. DDS-XTypes 1.3의 직렬화 규칙 (Sec. 7.4.3.5.3 규칙 (1))은 기준점을 식별자와 options 사이에서 0으로 두는 것으로 읽혀 어느 읽기로도 헤더 뒤가 되지 않는데, 이 책은 이것을 표기 문제로 보고 [추정] RTPS 2.5를 따른다. 두 벤더도 헤더 뒤에서 센다 (6절). Lab 6-1의 세 프레임은 8바이트 값이 없어 어느 쪽으로 세어도 같은 바이트가 나온다. 차이는 8바이트로 정렬하는 값 (int64, uint64, float64, float128)이 있는 타입에서 난다.
 
 | IDL | 오프셋 (헤더 뒤 기준) |
 |---|---|
@@ -165,7 +165,7 @@ CDR의 원본은 CORBA 규격이다 (CORBA 3.3 Part 2 Sec. 9.3). DDS-XTypes가 �
 | `struct { int64 b; int32 a; }` | `b` 0, `a` 8. 합계 12 |
 | `struct { octet c; int16 s; }` | `c` 0, 틈 1, `s` 2. 합계 4 |
 
-XCDR1의 정렬 상한은 8이다 (DDS-XTypes 1.3 Sec. 7.4.3.2 Table 37). XCDR2는 상한이 4라 8바이트 값도 4의 배수면 된다 (chapter16). 틈의 값은 규격이 정하지 않았다 (CORBA Sec. 9.3.1.1은 "undefined"라고 적었다). 캡처의 두 벤더는 0을 쓰고, mdds도 0을 쓴다.
+XCDR1의 정렬 상한은 8이다 (DDS-XTypes 1.3 Sec. 7.4.3.2 Table 37). XCDR2는 상한이 4라 8바이트 값도 4의 배수면 된다 (chapter16). 틈의 값은 규격이 정하지 않았다 (CORBA Sec. 9.3.1.1은 "undefined"라고 기술했다). 캡처의 두 벤더는 0을 쓰고, mdds도 0을 쓴다.
 
 ### 3.3 엔디안
 
@@ -460,7 +460,7 @@ XCDR1에 있지만 이 chapter가 다루지 않는 것은 `@optional` 멤버 (ch
 
 ### 4.3 설계 메모
 
-- **왜 serde를 쓰지 않는가.** serde로 CDR을 만들 수는 있다. Serializer는 값의 타입을 알므로 정렬도 구현할 수 있다. 쓰지 않는 이유는 셋이다. DDS-XTypes가 멤버에 붙이는 정보 (`@id`, `@key`, `@optional`, `@must_understand`, 확장성)가 serde의 데이터 모델에 없어 별도의 속성 체계가 필요하고, key 멤버만 직렬화하기 (chapter13)는 같은 타입을 두 번째 방식으로 쓰는 일이며, 바이트 하나하나를 직접 쓰는 것이 이 책의 목적이다. 비용은 serde 생태계 (파생 매크로, 다른 형식)를 재사용하지 못하는 것이다. XCDR1 final 타입만 쓰는 응용 (예: ROS2 메시지)이라면 serde 위의 CDR 구현으로 충분하다.
+- **왜 serde를 쓰지 않는가.** serde로 CDR을 만들 수는 있다. Serializer는 값의 타입을 알므로 정렬도 구현할 수 있다. 쓰지 않는 이유는 셋이다. DDS-XTypes가 멤버에 붙이는 정보 (`@id`, `@key`, `@optional`, `@must_understand`, 확장성)가 serde의 데이터 모델에 없어 별도의 속성 체계가 필요하고, key 멤버만 직렬화하기 (chapter13)는 같은 타입을 두 번째 방식으로 쓰는 일이며, 바이트 하나하나를 직접 쓰는 것이 이 책의 목적이다. 비용은 serde 생태계 (파생 매크로, 다른 형식)를 재사용하지 못하는 것이다. XCDR1 final 타입만 쓰는 응용 프로그램 (예: ROS2 메시지)이라면 serde 위의 CDR 구현으로 충분하다.
 - **왜 derive 매크로를 아직 만들지 않는가.** ShapeType의 구현은 멤버마다 한 줄이라 손으로 쓰는 편이 규칙을 그대로 보여 준다. 매크로를 만들려면 proc-macro crate와 `syn`, `quote` 의존이 생기고 독자가 Rust 매크로 작성법을 배워야 한다. 멤버가 많은 타입이 여럿 생기면 (chapter16의 타입 정보 타입들) 반복이 부담이 되는데, 그때 의존 없는 `macro_rules!`로 할지 chapter17의 IDL 컴파일러가 코드를 생성하게 할지 정한다.
 - **trait에 넣지 않은 것.** key 멤버만 쓰기, 타입의 최대 직렬화 크기, 타입 이름은 `CdrSerialize`에 없다. chapter11 (타입 이름 매칭)과 chapter13 (key)이 위층의 trait로 더한다. `mdds-cdr`는 인코딩만 맡는다.
 - **왜 값 뒤에 남은 바이트를 오류로 보지 않는가.** 끝 패딩이 있고 (options로 떼지만, 패딩 비트를 채우지 않는 구현이 있을 수 있다), XCDR1의 appendable 타입은 DHEADER가 없어 멤버를 덧붙인 새 버전의 샘플이 올 수 있다. 그런 샘플을 앞부분만 읽을 여지를 남긴다. 실제로 허용되는지는 chapter16의 타입 호환 규칙이 정한다. 대신 `CdrReader::remaining()`을 두어 테스트에서 0을 단언한다.
@@ -588,7 +588,7 @@ use mdds_cdr::{
 |---|---|---|---|
 | 정렬 기준점 | 캡슐화 헤더 바로 뒤. 받을 때 `dds_stream_normalize`가 데이터 시작을 0으로 둔다 | 캡슐화 헤더 바로 뒤. `Cdr::serialize_encapsulation()`과 `read_encapsulation()`이 끝에서 `reset_alignment()`로 기준점을 옮긴다 | writer / reader 버퍼의 0 (헤더 뒤) |
 | options의 패딩 비트 | 쓴다. 4의 배수까지 0으로 채우고 그 수를 options에 적는다. 받을 때 그만큼 길이에서 뺀다 | 쓴다 (`Cdr::set_dds_cdr_options`). 패딩 바이트 자체는 RTPS 층이 DATA 서브메시지를 4바이트에 맞출 때 0으로 붙인다. 받을 때 끝을 그만큼 줄인다 | 쓴다. `to_payload`가 패딩을 붙이고 `from_payload`가 뗀다 |
-| 모르는 식별자 | 허용 목록 (CDR, PL_CDR, CDR2, D_CDR2, PL_CDR2의 BE / LE) 밖이면 거부하고, 형식이 타입과 맞지 않아도 (final 타입에 PL_CDR) 거부한다. 받는 시점에 경고를 남기고 샘플을 버린다 | 첫 바이트가 0이 아니거나 형식이 목록 밖이면 `read_encapsulation()`이 예외를 던진다. 역직렬화는 응용이 read / take할 때 하고, 실패한 샘플은 지운다 | CDR_BE / CDR_LE만 받는다 (chapter7, 16에서 늘린다) |
+| 모르는 식별자 | 허용 목록 (CDR, PL_CDR, CDR2, D_CDR2, PL_CDR2의 BE / LE) 밖이면 거부하고, 형식이 타입과 맞지 않아도 (final 타입에 PL_CDR) 거부한다. 받는 시점에 경고를 남기고 샘플을 버린다 | 첫 바이트가 0이 아니거나 형식이 목록 밖이면 `read_encapsulation()`이 예외를 던진다. 역직렬화는 응용 프로그램이 read / take할 때 하고, 실패한 샘플은 지운다 | CDR_BE / CDR_LE만 받는다 (chapter7, 16에서 늘린다) |
 | 타입을 알려 주는 방식 | idlc가 타입마다 opcode 배열을 만들고, 하나의 직렬화기 (`dds_cdrstream.c`)가 그것을 해석하며 바이트를 쓴다 | fastddsgen이 타입마다 C++ 함수 (`ShapeTypeCdrAux.ipp`의 `serialize` / `deserialize`)를 만든다 | 타입마다 손으로 쓴 trait 구현 (chapter17에서 생성) |
 | 문자열의 NUL | 받을 때 길이 0과 NUL 없음을 오류로 본다 | NUL이 없어도 오류로 보지 않는다 | 길이 0과 NUL 없음은 오류 |
 | 틈의 값 | 직렬화기가 0을 쓴다 | Fast-CDR은 틈을 건너뛰기만 한다. 버퍼를 0으로 초기화해 받으므로 캡처에서는 0으로 보인다 | 0을 쓴다 |

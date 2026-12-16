@@ -3,18 +3,18 @@
 [목차](README.md)
 
 ## 기본 개념
-- **data-centric / message-centric**: message-centric 미들웨어는 바이트 메시지를 나르고 뜻은 응용이 안다. data-centric 미들웨어는 데이터의 타입과 "어떤 대상의 값인가"를 알고 상태를 관리한다. DDS는 data-centric이다 (DDS 1.4 Sec. 1.2).
-- **global data space**: DCPS가 데이터를 보는 모델. 응용은 이 공간에 값을 쓰고 (publisher) 관심 있는 부분을 읽으며 (subscriber), 미들웨어가 값을 관심 있는 쪽으로 전한다 (DDS 1.4 Sec. 1.2).
+- **data-centric / message-centric**: message-centric 미들웨어는 바이트 메시지를 나르고 뜻은 응용 프로그램이 안다. data-centric 미들웨어는 데이터의 타입과 "어떤 대상의 값인가"를 알고 상태를 관리한다. DDS는 data-centric이다 (DDS 1.4 Sec. 1.2).
+- **global data space**: DCPS가 데이터를 보는 모델. 응용 프로그램은 이 공간에 값을 쓰고 (publisher) 관심 있는 부분을 읽으며 (subscriber), 미들웨어가 값을 관심 있는 쪽으로 전한다 (DDS 1.4 Sec. 1.2).
 - **토픽 (topic)**: global data space를 나누는 단위. 이름과 타입을 가진다.
 - **key, 인스턴스 (instance)**: 타입 필드 가운데 대상을 가르는 필드가 key다. key가 같은 값은 같은 인스턴스의 연속된 값이고, key가 다르면 다른 인스턴스다 (DDS 1.4 Sec. 2.2.1.2.2).
-- **도메인 (domain)**: 서로 통신하는 응용들의 묶음. 같은 도메인 번호 (domainId)를 쓰는 참가자끼리만 서로를 찾고 통신한다. 그래서 같은 네트워크에서 여러 시스템이 서로 간섭하지 않고 함께 동작한다 (DDS 1.4 Sec. 2.2.2.2.1).
+- **도메인 (domain)**: 서로 통신하는 응용 프로그램들의 묶음. 같은 도메인 번호 (domainId)를 쓰는 참가자끼리만 서로를 찾고 통신한다. 그래서 같은 네트워크에서 여러 시스템이 서로 간섭하지 않고 함께 동작한다 (DDS 1.4 Sec. 2.2.2.2.1).
 - **참가자 (DomainParticipant)**: 한 DDS 도메인에 참여하는 단위. 보통 프로세스 하나에 하나다. 디스커버리는 참가자 단위로 시작한다.
 - **QoS 정책**: 데이터마다 다른 요구 (신뢰성, 보관 개수, 늦게 온 reader에게 줄지, 마감 시간 등)를 정하는 설정. DDS 1.4 Sec. 2.2.3에 22종이 있고 DDS-XTypes 1.3이 2종을 더한다. writer와 reader가 각자 밝히고 맞아야 매칭한다. 정책마다 번호 (QosPolicyId, DDS 1.4 Sec. 2.3.3)가 있어 incompatible 상태와 로그에 쓰인다 (예: RELIABILITY = 11).
 - **requested / offered, RxO**: reader는 QoS를 요구하고 (requested) writer는 제공한다 (offered). DDS 1.4 Sec. 2.2.3의 표는 정책마다 양쪽 값이 호환되어야 하는지 (RxO = requested / offered) 표시한다. Yes인 8개 (DURABILITY, PRESENTATION, DEADLINE, LATENCY_BUDGET, OWNERSHIP, LIVELINESS, RELIABILITY, DESTINATION_ORDER)는 정책마다 "offered 값이 requested 값과 호환될 조건" (예: RELIABILITY는 offered kind >= requested kind, BEST_EFFORT < RELIABLE)이 있고, 하나라도 어긋나면 매칭되지 않으며 양쪽에 OFFERED / REQUESTED_INCOMPATIBLE_QOS 상태가 생긴다. No는 양쪽 값이 서로 무관하다는 뜻, N/A는 한쪽에만 있는 정책이다. DDS-XTypes의 DATA_REPRESENTATION도 같은 방식 (writer가 제공하는 표현이 reader의 목록에 있어야 함)으로 매칭을 가른다.
 - **파티션 (PARTITION QoS)**: Publisher / Subscriber의 QoS로, 문자열 목록이다. writer와 reader는 토픽이 같아도 공통 파티션 이름이 있어야 매칭된다. 빈 목록은 빈 문자열 `""` 하나와 같다. 이름에 POSIX fnmatch 와일드카드를 쓸 수 있지만 두 이름이 모두 와일드카드를 가지면 맞지 않는다. 파티션 불일치는 incompatible QoS가 아니라서 listener도 condition도 울리지 않는다 (DDS 1.4 Sec. 2.2.3.13).
 - **적합성 프로파일 (compliance profile)**: DDS 1.4 Annex A가 구현의 범위를 나눈 다섯 묶음. Minimum (필수 기능 전부), Content-subscription (ContentFilteredTopic, QueryCondition, MultiTopic), Persistence (DURABILITY TRANSIENT / PERSISTENT, DURABILITY_SERVICE), Ownership (OWNERSHIP EXCLUSIVE, OWNERSHIP_STRENGTH, HISTORY depth > 1), Group access (PRESENTATION GROUP).
 - **SampleInfo**: reader가 샘플마다 함께 받는 정보. sample_state (READ / NOT_READ: 이 샘플을 읽은 적이 있는가), view_state (NEW / NOT_NEW: 이 인스턴스를 처음 보는가), instance_state (ALIVE / NOT_ALIVE_DISPOSED / NOT_ALIVE_NO_WRITERS), valid_data (샘플에 값이 있는가, key뿐인가) 등 (DDS 1.4 Sec. 2.2.2.5.1).
-- **브로커 (broker)**: 모든 메시지가 거쳐 가는 중앙 서버. MQTT가 이 방식이다. DDS의 와이어 프로토콜은 브로커에 기대지 않는다 (RTPS 2.5 Sec. 7.2).
+- **브로커 (broker)**: 모든 메시지가 거쳐 가는 중앙 서버. MQTT가 이 방식이다. DDS의 와이어 프로토콜은 브로커에 의존하지 않는다 (RTPS 2.5 Sec. 7.2).
 - **단일 장애점 (single point of failure)**: 그 하나가 멈추면 전체가 멈추는 구성 요소. 이중화와 failover로 없앤다.
 - **lease**: 참가자가 SPDP 공지에 실어 보내는 유효 기간 (leaseDuration). 상대는 그 참가자의 공지가 이 기간 넘게 갱신되지 않으면 사라진 것으로 보고 정리한다 (RTPS 2.5 Sec. 8.5.3.3, 8.5.5.2). 규격은 공지를 받을 때 갱신한다고 적지만, Cyclone DDS 11.0.1과 Fast DDS 3.6.1은 그 참가자에게서 온 어떤 메시지든 받으면 갱신한다. 기간은 구현의 설정값이고 (예: Cyclone DDS 10초, Fast DDS 20초), 공지에 값이 없으면 100초로 본다 (RTPS 2.5 표 9.19).
 - **DDS-XRCE** (DDS for eXtremely Resource Constrained Environments): 자원이 극히 제한된 기기를 위한 OMG 규격. 작은 기기 (Client)는 Agent를 거쳐 DDS에 붙고, Agent가 대신 DDS 참가자가 된다. micro-ROS가 이 방식을 쓴다.
@@ -27,7 +27,7 @@
 - **IDL4 -> Rust 언어 매핑**: IDL로 정의한 타입/인터페이스를 Rust 코드로 어떻게 옮길지 정하는 규격. 2026년 RFP(mars/2026-3-6) 단계로 아직 표준이 아니다. DDS API(DCPS PSM)를 정하는 규격도 아니다.
 
 ## 프로토콜
-- **RTPS**(Real-Time Publish-Subscribe): 서로 다른 벤더의 DDS 구현이 통신할 수 있게 정한 와이어 프로토콜. 메시지 형식, 신뢰성(HEARTBEAT/ACKNACK), 디스커버리(SPDP/SEDP)를 정의한다. 규격 이름 **DDSI-RTPS**의 DDSI는 "DDS Interoperability"다. DCPS가 응용에 보이는 API라면, RTPS는 그 아래에서 실제로 네트워크에 흐르는 바이트를 정한다.
+- **RTPS**(Real-Time Publish-Subscribe): 서로 다른 벤더의 DDS 구현이 통신할 수 있게 정한 와이어 프로토콜. 메시지 형식, 신뢰성(HEARTBEAT/ACKNACK), 디스커버리(SPDP/SEDP)를 정의한다. 규격 이름 **DDSI-RTPS**의 DDSI는 "DDS Interoperability"다. DCPS가 응용 프로그램에 보이는 API라면, RTPS는 그 아래에서 실제로 네트워크에 흐르는 바이트를 정한다.
 - **RTPS 메시지와 서브메시지 (submessage)**: 네트워크에 흐르는 RTPS 단위. 메시지 하나는 헤더 (프로토콜 버전, vendorId, 보낸 참가자의 guidPrefix) 뒤에 서브메시지 여러 개가 이어진 것이고, UDP에서는 데이터그램 하나가 메시지 하나다 (RTPS 2.5 Sec. 8.3.3, 9.5). 서브메시지에는 엔드포인트를 상대로 하는 것 (DATA, HEARTBEAT, ACKNACK, GAP 등)과 뒤따르는 서브메시지를 해석할 정보를 주는 것 (INFO_TS 시각, INFO_DST 목적지 등)이 있다 (Sec. 8.3.8). Wireshark의 Info 열은 이 서브메시지 이름을 차례로 나열한 것이다.
 - **서브메시지 헤더, 엔디안 플래그**: 모든 서브메시지 앞의 4바이트. 종류 (submessageId) 1바이트, 플래그 1바이트, 길이 (octetsToNextHeader) 2바이트다. 플래그의 최하위 비트가 그 서브메시지의 엔디안을 정하고 (1이면 리틀 엔디안), 길이는 헤더 바로 뒤 (내용의 첫 바이트)부터 다음 서브메시지 헤더까지의 바이트 수다. 받는 쪽은 모르는 종류를 이 길이로 건너뛴다 (RTPS 2.5 Sec. 9.4.5.1, 8.3.4.1).
 - **Receiver (메시지 수신 상태)**: 받는 쪽이 메시지 하나를 읽는 동안 유지하는 상태. 서브메시지는 entityId 4바이트만 싣고, 보낸 참가자와 받는 참가자의 guidPrefix, 샘플을 쓴 시각은 이 상태에서 온다. 보낸 쪽의 값은 메시지 헤더가 처음 값을 정하고, 받는 쪽 guidPrefix의 처음 값은 메시지를 받은 참가자 자신이다. INFO_SRC, INFO_DST, INFO_TS가 이 값들을 바꾼다. 메시지마다 새로 만든다 (RTPS 2.5 Sec. 8.3.4).
@@ -44,7 +44,7 @@
 - **매칭 (matching)**: 상대의 writer 또는 reader를 SEDP로 알게 된 뒤, 자기 쪽 엔드포인트와 짝이 맞는지 판정해 통신 상대로 등록하는 일. 토픽 이름과 타입이 같고, partition이 겹치고, 양쪽 QoS가 호환될 때 (reader가 요구한 수준을 writer가 제공할 때) 매칭된다. shape_main은 매칭되면 `on_publication_matched` / `on_subscription_matched`를 찍는다.
 - **벤더 전용 서브메시지 / PID (vendor-specific submessage / ParameterId)**: RTPS가 벤더 확장용으로 비워 둔 번호 구간. 서브메시지 ID 0x80-0xff, ParameterId 0x8000-0xffff (RTPS 2.5 Sec. 9.4.5.1.1, Sec. 9.4.2.11 표 9.6). 받는 쪽은 모르는 벤더의 서브메시지를 건너뛰고 나머지를 계속 해석한다 (RTPS 2.5 Sec. 8.3.4.1). 모르는 ParameterId도 건너뛰되, must-understand 비트 (0x4000)가 켜진 것을 모르면 그 서브메시지를 버린다 (표 9.6). 예: 이 책이 쓰는 Fast DDS 3.6.1은 통계 모듈이 모든 메시지 끝에 서브메시지 0x80 (60바이트)을 붙인다. Wireshark는 이것을 `Unknown[80]`으로 표시한다.
 - **reliable, best-effort (RELIABILITY QoS)**: writer와 reader가 샘플 유실을 어떻게 다룰지 정하는 QoS. reliable이면 writer가 HEARTBEAT로 가진 샘플의 범위를 알리고 reader가 ACKNACK로 받은 것과 빠진 것을 알려 다시 받는다. best-effort이면 reader는 받기만 하고 아무것도 보내지 않으며, 빠진 샘플은 그대로 지나간다 (RTPS 2.5 Sec. 8.4.2.2, 8.4.2.3). 사용자 QoS와 무관하게 SEDP 엔드포인트와 참가자 메시지 writer는 reliable이고, SPDP는 best-effort다.
-- **HistoryCache, CacheChange**: writer와 reader가 각자 가진 change 목록과 그 원소. change 하나는 종류 (ALIVE, NOT_ALIVE_DISPOSED 등), 만든 writer의 GUID, writer가 붙인 번호 (sequence number), 직렬화한 값을 가진다. writer 쪽에는 아직 보내거나 다시 보낼 change가, reader 쪽에는 받았지만 응용이 가져가지 않은 change가 있다. DDS의 DataWriter / DataReader와 RTPS의 writer / reader가 함께 쓰는 자리이고, 무엇을 지울지는 DDS 쪽이 HISTORY QoS로 정한다 (RTPS 2.5 Sec. 8.2.2, 8.2.3, 8.4.1).
+- **HistoryCache, CacheChange**: writer와 reader가 각자 가진 change 목록과 그 원소. change 하나는 종류 (ALIVE, NOT_ALIVE_DISPOSED 등), 만든 writer의 GUID, writer가 붙인 번호 (sequence number), 직렬화한 값을 가진다. writer 쪽에는 아직 보내거나 다시 보낼 change가, reader 쪽에는 받았지만 응용 프로그램이 가져가지 않은 change가 있다. DDS의 DataWriter / DataReader와 RTPS의 writer / reader가 함께 쓰는 자리이고, 무엇을 지울지는 DDS 쪽이 HISTORY QoS로 정한다 (RTPS 2.5 Sec. 8.2.2, 8.2.3, 8.4.1).
 - **StatelessWriter, ReaderLocator**: RTPS 규격의 참조 구현 가운데 상대 reader를 하나하나 기억하지 않는 writer. 보낼 곳 (ReaderLocator: 로케이터와 거기로 보낸 가장 큰 번호)의 목록만 가지고, 아직 보내지 않은 change를 번호 순서로 보낸다. best-effort와 멀티캐스트에 맞고, SPDP 공지가 이 방식이다 (RTPS 2.5 Sec. 8.4.7.2, 8.4.8). 상대 reader마다 상태를 두는 것은 StatefulWriter다.
 - **vendorId**: RTPS 헤더와 SPDP 참가자 정보에 들어가는 2바이트 구현 식별자. 값은 OMG가 배정하고 목록은 OMG 웹에 있다 (RTPS 2.5 Sec. 8.3.3.1). 벤더 전용 서브메시지와 ParameterId는 이 값에 따라 해석한다. 예: Eclipse Cyclone DDS 0x0110 (Wireshark 표시 01.16), eProsima Fast DDS 0x010f (01.15).
 - **dispose, unregister, 인스턴스 상태**: writer가 인스턴스 (key 값 하나)에 대해 하는 두 가지 선언. dispose는 그 인스턴스가 더는 유효하지 않다는 선언이고, unregister는 이 writer가 그 인스턴스를 더는 갱신하지 않는다는 선언이다. 와이어에서는 DATA의 inline QoS에 PID_STATUS_INFO의 D, U 비트로 실린다 (RTPS 2.5 Sec. 9.6.4.9). reader가 보는 인스턴스 상태는 ALIVE, NOT_ALIVE_DISPOSED (writer가 dispose함), NOT_ALIVE_NO_WRITERS (살아 있는 writer가 없음을 reader가 감지함)다 (DDS 1.4 Sec. 2.2.2.5.1.3).

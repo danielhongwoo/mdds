@@ -2,7 +2,7 @@
 
 [목차](../README.md) | 이전: [4 같은 규격, 다른 구현](../04-vendor-differences/README.md) | 다음: [6 CDR 직렬화](../06-cdr/README.md)
 
-chapter3과 4에서 writer 정보와 reader 정보가 토픽, 타입, QoS를 나르고, 양쪽 로그에 `matched`가 출력되는 것을 보았다. 응용이 쓰는 API 수준의 DDS 규격을 [DCPS](../glossary.md#모델) (Data-Centric Publish-Subscribe)라고 부르고, 이 책에서 writer와 reader는 DCPS의 DataWriter와 DataReader를 줄인 말이다. 이 chapter는 그 반대쪽, 곧 무엇이 맞지 않으면 매칭되지 않는지를 본다. DCPS 규격 (DDS 1.4)이 정한 개념 모델에서 와이어에 실리는 것과 로컬에만 있는 것을 가르고, QoS 정책 가운데 매칭 여부를 정하는 규칙 ([RxO](../glossary.md#기본-개념))을 읽은 뒤, 그 규칙을 이 책의 첫 Rust 코드로 옮긴다.
+chapter3과 4에서 writer 정보와 reader 정보가 토픽, 타입, QoS를 나르고, 양쪽 로그에 `matched`가 출력되는 것을 보았다. 응용 프로그램이 쓰는 API 수준의 DDS 규격을 [DCPS](../glossary.md#모델) (Data-Centric Publish-Subscribe)라고 부르고, 이 책에서 writer와 reader는 DCPS의 DataWriter와 DataReader를 줄인 말이다. 이 chapter는 그 반대쪽, 곧 무엇이 맞지 않으면 매칭되지 않는지를 본다. DCPS 규격 (DDS 1.4)이 정한 개념 모델에서 와이어에 실리는 것과 로컬에만 있는 것을 가르고, QoS 정책 가운데 매칭 여부를 정하는 규칙 ([RxO](../glossary.md#기본-개념))을 읽은 뒤, 그 규칙을 이 책의 첫 Rust 코드로 옮긴다.
 
 끝나면 QoS 표를 보고 어느 정책이 어디에 적용되고 와이어에 실리며 매칭 여부를 정하는지 말할 수 있고, writer와 reader의 QoS를 받아 어긋난 정책을 돌려주는 함수가 테스트와 함께 있다.
 
@@ -196,11 +196,11 @@ qos-mismatch.sub.log:on_requested_incompatible_qos() topic: 'Square'  type: 'Sha
 
 ### 3.1 엔티티와 와이어
 
-DCPS의 엔티티는 계층을 이룬다 (DDS 1.4 Sec. 2.2.1.2.2, [용어 정리](../glossary.md#모델)). DomainParticipant가 Publisher, Subscriber, Topic을 만들고, Publisher가 DataWriter를, Subscriber가 DataReader를 만든다. DataWriter와 DataReader는 Topic 하나에 묶인다. 모든 엔티티는 QoS, Listener (상태 변화를 받는 콜백), StatusCondition (응용이 상태 (status) 변화를 기다릴 때 쓰는 객체. condition의 한 종류다)을 갖는 같은 패턴이다. Lab 5-2의 로그 줄은 shape_main이 DomainParticipant에 단 Listener가 출력한 것이다.
+DCPS의 엔티티는 계층을 이룬다 (DDS 1.4 Sec. 2.2.1.2.2, [용어 정리](../glossary.md#모델)). DomainParticipant가 Publisher, Subscriber, Topic을 만들고, Publisher가 DataWriter를, Subscriber가 DataReader를 만든다. DataWriter와 DataReader는 Topic 하나에 묶인다. 모든 엔티티는 QoS, Listener (상태 변화를 받는 콜백), StatusCondition (응용 프로그램이 상태 (status) 변화를 기다릴 때 쓰는 객체. condition의 한 종류다)을 갖는 같은 패턴이다. Lab 5-2의 로그 줄은 shape_main이 DomainParticipant에 단 Listener가 출력한 것이다.
 
 와이어에 알려지는 것은 참가자 (SPDP)와 DataWriter / DataReader (SEDP)다 (chapter3의 내장 엔드포인트). 규격은 writer 정보의 내용을 PublicationBuiltinTopicData, reader 정보의 내용을 SubscriptionBuiltinTopicData라고 부른다 (Publication이 writer 쪽, Subscription이 reader 쪽이다). Publisher와 Subscriber는 알려지지 않는다. 그 대신 그 QoS 가운데 매칭에 필요한 것 (PARTITION, PRESENTATION, GROUP_DATA)은 소속 writer와 reader의 정보에 PID로 실린다 (RTPS 2.5 표 9.19). Lab 5-2에서 reader의 `-p A`가 `PID_PARTITION`으로 실린 것이 그 예다.
 
-Topic의 QoS는 writer와 reader에 자동으로 적용되지 않는다. 응용이 Topic의 QoS를 복사해 쓰는 편의 연산이 따로 있다 (DDS 1.4 Sec. 2.2.2.4.1.17). 3.4절 표의 "적용 엔티티"에 Topic이 있는 정책은 Topic도 그 정책을 가질 수 있다는 뜻이다. 샘플에 붙는 상태 ([SampleInfo](../glossary.md#기본-개념))는 chapter13에서 다룬다.
+Topic의 QoS는 writer와 reader에 자동으로 적용되지 않는다. 응용 프로그램이 Topic의 QoS를 복사해 쓰는 편의 연산이 따로 있다 (DDS 1.4 Sec. 2.2.2.4.1.17). 3.4절 표의 "적용 엔티티"에 Topic이 있는 정책은 Topic도 그 정책을 가질 수 있다는 뜻이다. 샘플에 붙는 상태 ([SampleInfo](../glossary.md#기본-개념))는 chapter13에서 다룬다.
 
 ### 3.2 requested, offered, RxO
 
@@ -583,7 +583,7 @@ mdds에 적용하면 이렇다. 두 벤더 모두 kind를 숫자 순서로 비�
    <details>
    <summary>해설</summary>
 
-   위반이 아니다. RTPS 2.5 Sec. 8.5.4.4는 정보에 없는 항목을 기본값으로 가정할 수 있다고 적었고, DataWriter의 RELIABILITY 기본값이 RELIABLE이므로 (DDS 1.4 Sec. 2.2.3.14) 생략해도 뜻이 같다. mdds도 생략할 수 있다. 다만 받는 쪽에서는 writer 정보와 reader 정보의 기본값이 다르다는 것을 기억해야 한다. 같은 "RELIABILITY 없음"이 writer 정보에서는 RELIABLE, reader 정보에서는 BEST_EFFORT다. `PublicationQos`와 `SubscriptionQos`의 `Default`가 다른 이유이고, Lab 5-4의 reliable-fastdds-pub 테스트가 그것을 확인한다.
+   위반이 아니다. RTPS 2.5 Sec. 8.5.4.4는 정보에 없는 항목을 기본값으로 가정할 수 있다고 기술했고, DataWriter의 RELIABILITY 기본값이 RELIABLE이므로 (DDS 1.4 Sec. 2.2.3.14) 생략해도 뜻이 같다. mdds도 생략할 수 있다. 다만 받는 쪽에서는 writer 정보와 reader 정보의 기본값이 다르다는 것을 기억해야 한다. 같은 "RELIABILITY 없음"이 writer 정보에서는 RELIABLE, reader 정보에서는 BEST_EFFORT다. `PublicationQos`와 `SubscriptionQos`의 `Default`가 다른 이유이고, Lab 5-4의 reliable-fastdds-pub 테스트가 그것을 확인한다.
 
    </details>
 
